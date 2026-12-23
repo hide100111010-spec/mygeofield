@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MyGeoField</title>
+<meta name="theme-color" content="#14264a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MyGeoField"><meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png">
+<link rel="stylesheet" href="lib/leaflet.css"><link rel="stylesheet" href="style.css"></head><body>
+<main id="map-v" class="view on">
+ <div id="map"></div>
+ <form id="find"><input id="q" type="search" placeholder="点名・地番で検索" autocomplete="off" enterkeyhint="search" aria-label="点名・地番で検索"><div id="hits"></div></form>
+ <div id="lays" role="group" aria-label="表示する図面"></div><button id="fixchip" hidden></button>
+ <div id="bases" role="group" aria-label="背景の地図" hidden></div><div id="tools"><button id="b-base" aria-label="背景の地図・航空写真の切り替え">背景</button><button id="b-leg" aria-label="アイコンの凡例">凡例</button><button id="b-here" aria-label="現在地へ移動"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button></div>
+ <section id="now"></section>
+</main>
+<main id="list-v" class="view page"></main>
+<main id="pdf-v" class="view page"></main>
+<main id="data-v" class="view page"></main>
+<nav id="nav"><button data-v="map" class="on"><svg viewBox="0 0 24 24"><path d="M12 22s7-7 7-13a7 7 0 0 0-14 0c0 6 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/></svg>地図</button><button data-v="list"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg>点の一覧</button><button data-v="pdf"><svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h7"/></svg>点の記</button><button data-v="data"><svg viewBox="0 0 24 24"><path d="M12 3v11M7 10l5 5 5-5M4 20h16"/></svg>データ</button></nav>
+<section id="sheet" class="sheet" hidden></section>
+<section id="seek" class="full" hidden>
+ <header><button class="x" id="sk-x">閉じる</button><b id="sk-name"></b><button class="x" id="sk-pdf">点の記</button></header>
+ <canvas id="radar"></canvas>
+ <div id="sk-num"><div id="sk-d"></div><div id="sk-t"></div></div>
+ <div id="sk-xy"></div><p id="sk-msg"></p>
+ <footer><button id="sk-up">向き合わせ</button><button id="sk-avg">平均をとる</button><button id="sk-ok" class="pri">結果を記録</button></footer>
+</section>
+<section id="viewer" class="full" hidden><header><button class="x" id="v-x">閉じる</button><b id="v-name"></b><button class="x" id="v-link">点と紐づけ</button></header><div id="v-box"><canvas id="v-c"></canvas></div><footer><button id="v-p">前へ</button><span id="v-n"></span><button id="v-f">次へ</button><button id="v-o" aria-label="縮小">−</button><button id="v-i" aria-label="拡大">＋</button></footer></section>
+<button id="sim" hidden>試し用の現在地です（実際の位置ではありません）　×</button>
+<div id="toast" role="status" hidden></div>
+<script src="lib/leaflet.js"></script><script src="lib/pdf.min.js"></script><script src="geo.js"></script><script src="app.js"></script>
+</body></html>
