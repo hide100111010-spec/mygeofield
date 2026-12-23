@@ -193,7 +193,7 @@ let nowT=0;function now(){if(performance.now()-nowT<300){clearTimeout(now.t);now
 const near=(q,n,f=()=>true)=>pts.filter(f).map(p=>[p,G.delta(q,p)]).sort((a,b)=>a[1].d-b[1].d).slice(0,n);
 
 /* ---------- 検索 ---------- */
-$('find').onsubmit=async e=>{e.preventDefault();$('q').blur();const q=cho($('q').value);if(!q)return $('hits').innerHTML='';const qs=q.replace(/\s/g,''),p=pts.filter(p=>p.name.toUpperCase().replace(/\s/g,'').includes(qs)).slice(0,20),lots=[];
+$('find').onsubmit=async e=>{e.preventDefault();$('q').blur();const q=cho($('q').value);if(!q)return $('hits').innerHTML='';const qs=q.replace(/\s/g,''),nn=p=>p.name.toUpperCase().replace(/\s/g,''),rk=n=>n===qs?0:n.replace(/^[1-4]-|^都市基準点/,'')===qs?1:n.startsWith(qs)?2:3,p=pts.filter(p=>nn(p).includes(qs)).sort((a,b)=>rk(nn(a))-rk(nn(b))||a.name.localeCompare(b.name,'ja',{numeric:true})).slice(0,20),lots=[];
  $('hits').innerHTML=p.map(x=>row(x)).join('')+(srcs.length?'<div class="row" id="ld"><span>地番を検索中</span></div>':p.length?'':'<div class="row"><span>見つかりません</span></div>');bindRows($('hits'));
  if(!srcs.length)return;const seen=new Set,c=pos||{lat:map.getCenter().lat,lon:map.getCenter().lng},w=q.split(/\s+/);
  await new Promise(o=>{const r=S('parcels').openCursor();r.onsuccess=()=>{const k=r.result;if(!k||lots.length>400)return o();const v=k.value;if(v.lay==='moj'||v.lay==='chi')for(const f of v.f){if(seen.has(f.i))continue;const t=G.nk(f.t).toUpperCase(),a=cho(f.a),last=w[w.length-1];if((t===last||t.startsWith(last+'-')||(w.length===1&&(a+t).includes(q)&&/\D/.test(q[0])))&&w.slice(0,-1).every(x=>a.includes(x))){seen.add(f.i);lots.push({f,tile:v.tile,y:v.lay,lon:v.xy[f.o]/1e8+138,lat:v.xy[f.o+1]/1e8+35})}}k.continue()}});
