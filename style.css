@@ -56,3 +56,5 @@ body.picking #map{cursor:crosshair}.pk-box{position:absolute;z-index:900;border:
 .ck{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-weight:500;margin:6px 0}.ck input{width:20px;height:20px}.ck small{font-size:12px;color:var(--sub);flex-basis:100%;padding-left:28px}
 .pk-b #pk-r{grid-column:1/-1}.pk-b [data-c=nxy],.pk-b [data-c=yx]{grid-column:auto}#pickbar{max-height:78vh}
 .zed{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+#li-p progress{width:100%;height:14px;margin:8px 0}#li-p button{width:100%}.pk-b #pk-l{grid-column:1/-1}
+.li-c{display:grid;gap:2px;margin:10px 0}.li-c .ck{margin:4px 0}
