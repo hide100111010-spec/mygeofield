@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="lib/leaflet.css"><link rel="stylesheet" href="style.css"></head><body>
 <main id="map-v" class="view on">
  <div id="map"></div>
- <form id="find"><input id="q" type="search" placeholder="点名・地番で検索" autocomplete="off" enterkeyhint="search" aria-label="点名・地番で検索"><div id="hits"></div></form>
+ <form id="find"><input id="q" type="search" placeholder="点名・地番で検索" autocomplete="off" enterkeyhint="search" aria-label="点名・地番で検索"><div id="hits"></div></form><button id="b-disp" aria-label="表示する図面と背景の地図" aria-expanded="false">表示</button><div id="disp" hidden></div>
  <div id="lays" role="group" aria-label="表示する図面"></div><button id="fixchip" hidden></button>
- <div id="bases" role="group" aria-label="背景の地図" hidden></div><div id="tools"><button id="b-base" aria-label="背景の地図・航空写真の切り替え">背景</button><button id="b-pick" aria-label="基準点を選んでCADへ渡す" hidden>選択</button><button id="b-leg" aria-label="アイコンの凡例">凡例</button><button id="b-here" aria-label="現在地へ移動"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button></div>
+ <div id="bases" role="group" aria-label="背景の地図" hidden></div><div id="tools"><button id="b-base" aria-label="背景の地図・航空写真の切り替え">背景</button><button id="b-pick" aria-label="基準点を選んでCADへ渡す" hidden>選択</button><button id="b-leg" aria-label="アイコンの凡例">凡例</button><button id="b-here" aria-label="現在地へ移動"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg><small id="b-acc"></small></button></div>
  <section id="now"></section>
 </main>
 <main id="list-v" class="view page"></main>
