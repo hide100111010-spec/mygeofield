@@ -115,7 +115,8 @@ const KURUME={"3986":[[2432,2433],[2436,2437]],"3987":[[2431,2437]],"3988":[[243
 const cell=(la,lo)=>[Math.floor(la*120+1e-9),Math.floor((lo-100)*80+1e-9)];
 const inKurume=(la,lo)=>{const[y,x]=cell(la,lo);return!!KURUME[y]?.some(r=>x>=r[0]&&x<=r[1])};
 const meshKey=c=>{const n=k=>+c[k];return[(+c.slice(0,2)*80)+n(4)*10+n(6),(+c.slice(2,4)*80)+n(5)*10+n(7)]};
-function readPar(t){const m={};let n=0;for(const l of t.split(/\r?\n/)){const r=l.match(/^\s*(\d{8})\s+([-+]?[\d.]+)\s+([-+]?[\d.]+)/);if(r){const[y,x]=meshKey(r[1]);m[y+','+x]=[+r[2],+r[3]];n++}}return{m,n}}
+// box=[南,北,西,東]（度）を渡すと、その範囲だけ残す（全国版は大きいため）
+function readPar(t,box){const m={};let n=0;for(const l of t.split(/\r?\n/)){const r=l.match(/^\s*(\d{8})\s+([-+]?[\d.]+)\s+([-+]?[\d.]+)/);if(r){const[y,x]=meshKey(r[1]);if(box&&(y/120<box[0]||y/120>box[1]||x/80+100<box[2]||x/80+100>box[3]))continue;m[y+','+x]=[+r[2],+r[3]];n++}}return{m,n}}
 // メッシュ四隅の値から補間。四隅がそろわない場所は適用範囲外(null)
 function patch(par,la,lo){const fy=la*120,fx=(lo-100)*80,y=Math.floor(fy),x=Math.floor(fx),u=fx-x,w=fy-y,q=[[y,x],[y,x+1],[y+1,x],[y+1,x+1]].map(k=>par[k.join(',')]);if(q.some(z=>!z))return null;const f=i=>(1-w)*((1-u)*q[0][i]+u*q[1][i])+w*((1-u)*q[2][i]+u*q[3][i]);return[f(0),f(1)]}
 const api={zipStore,unzip,inflate,dbf,shp,inKurume,readPar,patch,toXY,toLL,mpd,delta,shift,nk,num,decode,csv,readCsv,readSima,pdfCands,FeatureScanner,MojXml,sjis,mk,kindOf,zoneOf,R};
