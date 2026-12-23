@@ -38,7 +38,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:ta
 @media(min-width:800px){.sheet,#now{left:16px;right:auto;width:420px;border-radius:16px;bottom:16px}.sheet{bottom:calc(var(--nav) + 16px)}.page{padding-inline:max(16px,calc(50vw - 380px))}#find{right:auto;width:420px}}
 #lays{position:absolute;top:calc(62px + var(--st));left:10px;right:10px;z-index:3;display:flex;gap:6px;overflow-x:auto}#lays button{flex:none;min-height:40px;padding:4px 10px;font-size:13px;display:flex;align-items:center;gap:6px;border:0;box-shadow:0 1px 5px #0f1a2e40}#lays svg{width:26px;height:8px}#lays [aria-pressed=false]{opacity:.62;text-decoration:line-through}
 .leaflet-top{top:calc(152px + var(--st))}.tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:4px;padding:1px 7px;text-decoration:none}.tag.moj{background:#c2185b}.tag.chi{background:#0b63b8}.tag.house{background:#7a5a12}.tag.aza{background:#3d4757}.lot+.lot{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}#now .lot .ttl{font-size:19px}
-.qk{display:inline-block;color:#fff;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px}.row select{margin-top:6px;font-size:14px;padding:6px}
+.qk{display:inline-block;color:#fff;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px}.row select{margin-top:6px;font-size:16px;padding:6px}
 #now .tag{font-size:12px;line-height:1.5}.row .qk{display:table;margin-top:3px}#now{max-height:46%;padding:10px 14px}#now .lot .ttl{font-size:18px}.near{margin-top:8px}.near button{min-height:44px;padding:6px 12px}
 #sim{position:fixed;z-index:3000;left:50%;top:64px;transform:translateX(-50%);background:#ffb400;color:#0f1a2e;border:2px solid #0f1a2e;border-radius:8px;padding:6px 14px;font-weight:700;font-size:14px;white-space:nowrap;min-height:0}#sim[hidden]{display:none}
 .ki{flex:none;stroke:none;overflow:visible}.ki text{fill:#fff;stroke:none;font-weight:800;font-family:sans-serif;text-anchor:middle;dominant-baseline:central}
@@ -88,3 +88,5 @@ body.picking #map{cursor:crosshair}.pk-box{position:absolute;z-index:900;border:
  :root{--nav:calc(46px + var(--sb))}#nav button{flex-direction:row;gap:6px;min-height:0}#nav svg{width:20px;height:20px}
  #now,.sheet{right:auto;width:min(400px,50vw);left:var(--sl)}#find{right:auto;width:min(360px,45vw)}#hits{width:100%}#tools{bottom:12px}.leaflet-top{left:auto;right:76px;bottom:2px}
 }
+#b-acc.old{color:var(--or)!important;font-weight:700}
+#b-gps{align-content:center;gap:0}#b-gps small{display:block;font-size:11px;line-height:1.2}#b-gps svg{width:22px;height:22px}#tools #b-gps.on{background:var(--or);color:#fff}
