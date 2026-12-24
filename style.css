@@ -104,3 +104,6 @@ body.picking #map{cursor:crosshair}.pk-box{position:absolute;z-index:900;border:
 .ct{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin:6px 0 10px}
 .card>b{display:block;margin-top:14px}
 #t-r .ct button{text-align:left;padding:8px 10px}#t-r .ct small{display:block;color:var(--sub);font-weight:500}
+#lt-f{position:sticky;top:0;z-index:1;background:#fff;padding:4px 0 6px;border-bottom:1px solid #d5dce7}#lt-c{display:block;width:100%;height:220px;background:#f2f5f9;border-radius:10px;touch-action:pan-y}#lt-z{position:absolute;right:8px;top:12px;min-height:36px;padding:4px 10px;font-size:13px}#lt-m{display:block;font-size:12px;color:var(--sub);margin-top:4px}#lt-m:empty{display:none}
+.lt tr[data-r]{cursor:pointer}.lt tr.on td{background:#fde6ea}.lt td b{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border:1.6px solid #d5203a;border-radius:13px;color:#a3142a;font-size:13px;box-sizing:border-box}.lt tr.on td b{background:#d5203a;color:#fff}
+@media(max-width:799px),(max-height:500px){#lt-f{top:var(--lh,96px)}}@media(max-height:500px){#lt-c{height:130px}}

@@ -135,7 +135,7 @@ const GRAB='<button type="button" class="grab"></button>';
 // 下に出ているパネルの高さ。現在地ボタンなどはこの上に置く
 function dock(){if(!$('map-v').classList.contains('on'))return;const s=$('sheet'),m=$('map').getBoundingClientRect(),e=!s.hidden&&s.classList.contains('peek')?s:$('now');document.documentElement.style.setProperty('--dock',Math.max(0,m.bottom-e.getBoundingClientRect().top)+'px')}
 // 点・筆のカード。初めは名前とボタンだけの高さで出し、引き上げると全部見える
-function peek(on){const el=$('sheet'),g=el.querySelector('.grab'),b=el.querySelector('.btns.top')||el.querySelector('.head');el.classList.toggle('peek',on);$('map-v').classList.toggle('sh',on);if(g){g.textContent=on?'くわしく見る':'小さくする';g.setAttribute('aria-expanded',!on)}el.scrollTop=0;if(b)el.style.setProperty('--pk',b.offsetTop+b.offsetHeight+12+'px');dock()}
+function peek(on){const el=$('sheet'),g=el.querySelector('.grab'),b=el.querySelector('.btns.top')||el.querySelector('.head');el.classList.toggle('peek',on);$('map-v').classList.toggle('sh',on);if(g){g.textContent=on?'くわしく見る':'小さくする';g.setAttribute('aria-expanded',!on)}el.scrollTop=0;if(b)el.style.setProperty('--pk',b.offsetTop+b.offsetHeight+12+'px');dock();if($('lt-c')){el.style.setProperty('--lh',el.querySelector('.head').offsetHeight+15+'px');lotFig()}}
 function showSheet(key){const el=$('sheet'),keep=!el.hidden&&el.dataset.key===key,was=el.classList.contains('peek'),y=el.scrollTop;el.hidden=false;el.dataset.key=key;el.querySelector('.grab').onclick=()=>peek(!el.classList.contains('peek'));peek(keep?was:true);if(keep&&!was)el.scrollTop=y}
 function plainSheet(){const el=$('sheet');$('map-v').classList.remove('sh');el.classList.remove('peek');el.dataset.key=''}
 function swipe(el,can,up,down){let y=null;el.addEventListener('touchstart',e=>{y=phone.matches&&e.touches.length===1&&can(e)?e.touches[0].clientY:null},{passive:true});el.addEventListener('touchend',e=>{if(y==null)return;const d=e.changedTouches[0].clientY-y;y=null;if(d<-28)up();else if(d>28)down()});el.addEventListener('touchcancel',()=>{y=null})}
@@ -145,7 +145,7 @@ function nowSet(v){nowOpen=v;nowT=0;now()}
 // 押している途中で測位の更新が入っても、ボタンが作り直されないようにする
 $('now').addEventListener('pointerdown',()=>{nowHold=true});for(const t of['pointerup','pointercancel'])addEventListener(t,()=>setTimeout(()=>{nowHold=false},60));
 phone.addEventListener('change',()=>{nowT=0;now();$('disp').hidden=true;$('b-disp').setAttribute('aria-expanded',false);if($('sheet').querySelector('.grab'))peek($('sheet').classList.contains('peek'))});
-addEventListener('resize',dock);
+addEventListener('resize',()=>{dock();if($('lt-c'))lotFig()});
 function dispPanel(){const el=$('disp');el.innerHTML=`<h3>図面</h3>${$('lays').innerHTML||'<p class="sub">「データ」で地図を読み込むと選べます</p>'}<h3>背景の地図</h3><div class="two">${$('bases').innerHTML}</div><button id="dp-l">アイコンの凡例</button>`;
  el.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{$('lays').querySelector(`[data-y=${b.dataset.y}]`).click();dispPanel()});el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{$('bases').querySelector(`[data-b=${b.dataset.b}]`).click();dispPanel()});$('dp-l').onclick=()=>{dispShow(false);legend()}}
 function dispShow(v){$('disp').hidden=!v;$('b-disp').setAttribute('aria-expanded',v);if(v){$('hits').innerHTML='';dispPanel()}}
@@ -207,13 +207,15 @@ const Lay=L.Layer.extend({onAdd(m){this.c=L.DomUtil.create('canvas','leaflet-zoo
    if(head!=null&&!paused){c.save();c.translate(x,y);c.rotate(head*G.R);c.beginPath();c.moveTo(0,-26);c.lineTo(9,-9);c.lineTo(-9,-9);c.fillStyle='#1464f0';c.fill();c.restore()}
    c.beginPath();c.arc(x,y,8,0,7);c.fillStyle=stale||paused?'#7b8696':'#1464f0';c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.stroke()}
   if(z>=13){const k=z>=18?1:z>=17?.9:z>=16?.75:z>=15?.62:.42,vis=pts.filter(p=>p.lon>w&&p.lon<e&&p.lat>so&&p.lat<n).sort((a,b)=>(sel?.id===a.id)-(sel?.id===b.id)||ORD[kiOf(a.kind)]-ORD[kiOf(b.kind)]);for(const p of vis){const x=X(p.lon),y=Y(p.lat),big=sel?.id===p.id;if(pick.has(p.id)){c.beginPath();c.arc(x,y,17*Math.max(k,.7),0,7);c.fillStyle='rgba(255,196,0,.35)';c.fill();c.strokeStyle='#0f1a2e';c.lineWidth=4;c.stroke();c.strokeStyle='#ffc400';c.lineWidth=2.5;c.stroke()}sym(c,x,y,p,big,k,quake(p).k);}if(z>=14)names(c,vis.map(p=>{const big=sel?.id===p.id;return{p,big,x:X(p.lon),y:Y(p.lat),r:big?20:13*k}}),z,s)}
-  if(sel?.lot){const x=X(sel.lon),y=Y(sel.lat);c.beginPath();c.arc(x,y,9,0,7);c.strokeStyle='#d5203a';c.lineWidth=4;c.stroke()}}});
+  lotHit=[];if(selLot&&lotV&&z>=18)lotHit=lotNums(c,lotV,v=>X(v.lon),v=>Y(v.lat),{w:s.x,h:s.y}).out;
+  if(sel?.lot&&!(selLot&&z>=18)){const x=X(sel.lon),y=Y(sel.lat);c.beginPath();c.arc(x,y,9,0,7);c.strokeStyle='#d5203a';c.lineWidth=4;c.stroke()}}});
 const lay=new Lay;lay.addTo(map);
 map.on('contextmenu',e=>{if(!sim)return;L.DomEvent.preventDefault(e.originalEvent);follow=false;simSet({lat:e.latlng.lat,lon:e.latlng.lng})});
 for(const t of['touchstart','touchend','touchcancel'])$('map').addEventListener(t,e=>{fingers=e.touches.length},{passive:true});
 map.on('dragstart',()=>{drag=true;follow=false}).on('dragend',()=>drag=false);
 map.on('click',async e=>{$('hits').innerHTML='';$('q').blur();const c=e.containerPoint;let b=null,bd=26;for(const p of pts){if(map.getZoom()<13)break;const q=map.latLngToContainerPoint([p.lat,p.lon]),d=q.distanceTo(c);if(d<bd){bd=d;b=p}}
  if(Date.now()-(pickBox.t||0)<300)return;if(picking){if(b)pickToggle(b);return}
+ if(selLot&&lotHit.length){let m=null,d=24;for(const q of lotHit){const k=Math.min(Math.hypot(q.x-c.x,q.y-c.y),Math.hypot(q.px-c.x,q.py-c.y));if(k<d){d=k;m=q}}if(m&&!(b&&bd<d))return lotPick(m.i,{row:1})}
  if(b)return showPoint(b).then(()=>unhide(b.lat,b.lon));if(map.getZoom()<17)return;const q={lat:e.latlng.lat,lon:e.latlng.lng},m=await tile(tx(q.lon)+'/'+ty(q.lat)),a=[...m.values()].filter(f=>set.on[f.y]&&inside(f,q));a.length?showLot(a.find(f=>f.y==='moj')||a.find(f=>f.y==='chi')||a[0],a):closeSheet();if(a.length)unhide(q.lat,q.lon)});
 // 押した点や筆がカードの下に隠れたら、見える所まで地図をずらす
 function unhide(la,lo){const s=$('sheet');if(!phone.matches||s.hidden||!s.classList.contains('peek'))return;const c=map.latLngToContainerPoint([la,lo]),b=s.getBoundingClientRect();if(c.y>b.top-45&&c.x<b.right+20){follow=false;map.panBy([0,c.y-(b.top-90)],{animate:true,duration:.25})}}
@@ -250,8 +252,8 @@ const row=p=>{const d=pos&&G.delta(pos,p);return`<button type="button" class="ro
 function bindRows(el){el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('hits').innerHTML='';const p=byId.get(b.dataset.p);view('map');follow=false;showPoint(p).then(()=>focus(p.lat,p.lon,18))})}
 
 /* ---------- 点の詳細 ---------- */
-function closeSheet(){$('sheet').hidden=true;plainSheet();sel=selLot=null;lay.draw();dock()}
-async function showPoint(p){sel=p;selLot=null;const r=recs.get(p.id)||{id:p.id,st:'none',memo:''},ls=links.filter(l=>l.id===p.id),ph=await P(S('photos').index('id').getAll(p.id)),kn=near(p,5,x=>x.id!==p.id&&x.zone===p.zone&&stat(x)!=='lost'&&!isDead(x));if(sel!==p)return;
+function closeSheet(){$('sheet').hidden=true;plainSheet();sel=selLot=lotV=null;lotI=-1;lay.draw();dock()}
+async function showPoint(p){sel=p;selLot=lotV=null;lotI=-1;const r=recs.get(p.id)||{id:p.id,st:'none',memo:''},ls=links.filter(l=>l.id===p.id),ph=await P(S('photos').index('id').getAll(p.id)),kn=near(p,5,x=>x.id!==p.id&&x.zone===p.zone&&stat(x)!=='lost'&&!isDead(x));if(sel!==p)return;
  const el=$('sheet'),far=pos&&G.delta(pos,p);el.innerHTML=`${GRAB}<div class="head">${pIcon(p,40)}<div><h2>${h(p.name)}</h2><span class="sub">${h(p.kind)}${away(p)?`（${h(away(p))}）`:''}${far?`　<b>${dir(far.b)} ${dist(far.d)}</b>`:''}</span><div class="only-m">${qb(quake(p).k)}</div></div><button id="s-x">閉じる</button></div>
  ${isDead(p)?`<p class="note">この点は「${h(p.dead)}」と記載されています。使用できるか市に確認してください。</p>`:''}${/日本測地系|旧/.test(p.dat)?'<p class="note">旧測地系の座標の可能性があります。位置が約400mずれることがあります。</p>':''}
  ${/^(補助点|節点)$/.test(p.kind)?'<p class="note">'+p.kind+'の座標は、公共測量の成果に含まれない参考値です。</p>':''}
@@ -273,13 +275,37 @@ async function showPoint(p){sel=p;selLot=null;const r=recs.get(p.id)||{id:p.id,s
  el.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(confirm('この写真を削除しますか？')){const k=+b.dataset.d;await bury('photos',ph.filter(x=>x.k===k));await del('photos',k);showPoint(p)}});
  $('s-cam').onchange=async e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image;im.src=u;try{await im.decode()}catch{URL.revokeObjectURL(u);return toast('この画像は読み込めませんでした')}const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));await put('photos',{id:p.id,t:Date.now(),buf:await b.arrayBuffer()});showPoint(p)}}
 const dms=v=>{let s=Math.round(v*3600)%1296000;return`${Math.floor(s/3600)}°${String(Math.floor(s/60)%60).padStart(2,'0')}′${String(s%60).padStart(2,'0')}″`};
-function showLot(f,also=[]){if(!f)return;sel=null;selLot=f;const v=[];f.rs.forEach((p,k)=>{for(let i=0;i<p.length-2;i+=2){const q=G.toXY(p[i+1],p[i],set.zone);const e=G.toXY(p[i+3],p[i+2],set.zone);v.push({lat:p[i+1],lon:p[i],X:q.X,Y:q.Y,L:Math.hypot(e.X-q.X,e.Y-q.Y),ring:k})}});
+let lotV=null,lotI=-1,lotHit=[],lotFull=true;
+function lotNums(c,V,X,Y,o={}){const R=o.r||10,out=[],hit=(x,y)=>out.some(q=>Math.hypot(q.x-x,q.y-y)<R*2+1),W=o.w,H=o.h,P=V.map(v=>[X(v),Y(v)]),rings={};V.forEach((v,i)=>(rings[v.ring]??=[]).push(i));const dirOut=[];
+ for(const k in rings){const a=rings[k];let s=0;a.forEach((i,j)=>{const p=P[i],q=P[a[(j+1)%a.length]];s+=p[0]*q[1]-q[0]*p[1]});const g=(s>0?1:-1)*(k>0?-1:1);a.forEach((i,j)=>{const p=P[a[(j+a.length-1)%a.length]],q=P[a[(j+1)%a.length]],m=P[i],u=(x,y)=>{const l=Math.hypot(x,y)||1;return[x/l,y/l]},e=u(m[0]-p[0],m[1]-p[1]),f=u(q[0]-m[0],q[1]-m[1]);const n=u((e[1]+f[1])*g,-(e[0]+f[0])*g);dirOut[i]=n})}
+ const see=i=>{const p=P[i];return p[0]>-R&&p[1]>-R&&p[0]<W+R&&p[1]<H+R};
+ V.forEach((v,i)=>{if(!see(i))return;c.beginPath();c.arc(P[i][0],P[i][1],i===lotI?5:3,0,7);c.fillStyle=i===lotI?'#d5203a':'#fff';c.fill();c.strokeStyle='#d5203a';c.lineWidth=2;c.stroke()});
+ const order=V.map((_,i)=>i).filter(see).sort((a,b)=>(b===lotI)-(a===lotI)||a-b);let miss=0;c.textAlign='center';c.textBaseline='middle';
+ for(const i of order){const p=P[i],n=dirOut[i],t=String(i+1),on=i===lotI,d=on&&o.d||R+7,x=Math.min(Math.max(p[0]+n[0]*d,R+1),W-R-1),y=Math.min(Math.max(p[1]+n[1]*d,(o.top||0)+R+1),H-R-1);if(!on&&hit(x,y)){miss++;continue}out.push({x,y,i,px:p[0],py:p[1]});
+  c.beginPath();c.arc(x,y,R,0,7);c.fillStyle=on?'#d5203a':'#fff';c.fill();c.strokeStyle='#d5203a';c.lineWidth=1.6;c.stroke();c.fillStyle=on?'#fff':'#a3142a';c.font=`700 ${t.length>2?R*.95:R*1.2}px sans-serif`;c.fillText(t,x,y+.5)}
+ c.textAlign='left';return{out,miss}}
+// カードの中の形状図。番号が混んでいて見えない点を選んだときは、そのまわりを拡大する
+let figHit=[];function lotFig(){const cv=$('lt-c');if(!cv||!lotV||!cv.clientWidth)return;const W=cv.clientWidth,H=cv.clientHeight,r=Math.min(3,devicePixelRatio||1);cv.width=W*r;cv.height=H*r;const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);
+ const draw=full=>{c.clearRect(0,0,W,H);let y0=1/0,y1=-1/0,x0=1/0,x1=-1/0;const q=lotV[lotI];if(full||!q)for(const v of lotV){y0=Math.min(y0,v.Y);y1=Math.max(y1,v.Y);x0=Math.min(x0,v.X);x1=Math.max(x1,v.X)}else{const a=lotV.filter(v=>v.ring===q.ring),j=a.indexOf(q),pr=a[(j+a.length-1)%a.length],d=Math.min(Math.max(1.6*Math.max(Math.min(q.L,pr.L)*3,Math.min(Math.max(q.L,pr.L),12)),2),40);y0=q.Y-d;y1=q.Y+d;x0=q.X-d;x1=q.X+d}
+  const k=Math.min((W-56)/Math.max(y1-y0,.5),(H-56)/Math.max(x1-x0,.5)),X=v=>W/2+(v.Y-(y0+y1)/2)*k,Y=v=>H/2-(v.X-(x0+x1)/2)*k;c.beginPath();let g=-1;for(const v of lotV){if(v.ring!==g){if(g>=0)c.closePath();g=v.ring;c.moveTo(X(v),Y(v))}else c.lineTo(X(v),Y(v))}c.closePath();c.fillStyle='rgba(213,32,58,.1)';c.fill('evenodd');c.strokeStyle='#0f1a2e';c.lineWidth=1.8;c.lineJoin='round';c.stroke();
+  const o=lotNums(c,lotV,X,Y,{w:W,h:H});if(pos){const z=G.toXY(pos.lat,pos.lon,set.zone),x=X(z),y=Y(z);if(x>0&&y>0&&x<W&&y<H){c.beginPath();c.arc(x,y,7,0,7);c.fillStyle=stale||paused?'#7b8696':'#1464f0';c.fill();c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke()}}
+  c.fillStyle='#4a5870';c.font='700 11px sans-serif';c.textAlign='left';c.fillText('北 ↑',8,12);return o};
+ const o=draw(lotFull);figHit=o.out;$('lt-z').hidden=lotFull&&!(lotI>=0&&o.miss);$('lt-z').textContent=lotFull?'選んだ点を拡大':'全体を表示';$('lt-m').textContent=lotFull&&o.miss?`番号が重なるため${o.miss}点を省いています。一覧で選ぶと拡大します`:''}
+function lotPick(i,o={}){if(!lotV||!lotV[i])return;const f=selLot,n0=lotI;lotI=i;const q=lotV[i];sel={...q,lot:true,i,name:`${f.t||'地番なし'} 点${i+1}（${LY[f.y].n}）`,zone:set.zone,kind:'筆界点'};const el=$('sheet');el.querySelectorAll('tr.on').forEach(t=>t.classList.remove('on'));const tr=el.querySelector(`tr[data-r="${i}"]`);tr?.classList.add('on');
+ $('lt-go').textContent=`点${i+1}を探す`;if(o.full!=null)lotFull=o.full;else if(!figHit.some(h=>h.i===i))lotFull=false;lotFig();lay.draw();
+ if(o.row&&tr&&!el.classList.contains('peek')){const b=$('lt-f').getBoundingClientRect().bottom,t=tr.getBoundingClientRect(),e=el.getBoundingClientRect();if(t.top<b||t.bottom>e.bottom)el.scrollTop+=t.top-b-8}
+ if(el.classList.contains('peek'))peek(true)}
+function showLot(f,also=[]){if(!f)return;const same=selLot?.i===f.i&&lotI>=0?lotI:-1;sel=null;selLot=f;lotI=-1;lotFull=true;const v=lotV=[];f.rs.forEach((p,k)=>{for(let i=0;i<p.length-2;i+=2){const q=G.toXY(p[i+1],p[i],set.zone);const e=G.toXY(p[i+3],p[i+2],set.zone);v.push({lat:p[i+1],lon:p[i],X:q.X,Y:q.Y,L:Math.hypot(e.X-q.X,e.Y-q.Y),ring:k})}});
  const el=$('sheet');el.innerHTML=`${GRAB}<div class="head"><div>${tag(f.y)}<h2>${h(f.t||(f.y==='house'?'番号なし':'地番なし'))}</h2><span class="sub">${h(f.a)}</span></div><button id="s-x">閉じる</button></div>
- ${also.length>1?`<div class="btns top">${also.map((x,i)=>`<button data-w="${i}" ${x===f?'disabled':''}>${LY[x.y].n} ${h(x.t)}</button>`).join('')}</div>`:''}
+ <div class="btns top"><button class="pri" id="lt-go">点を選んで探す</button>${also.length>1?also.map((x,i)=>`<button data-w="${i}" ${x===f?'disabled':''}>${LY[x.y].n} ${h(x.t)}</button>`).join(''):''}</div>
  <dl class="kv">${f.y==='moj'?`<dt>精度区分</dt><dd>${h(f.p||'記載なし')}</dd><dt>座標値種別</dt><dd>${h(f.c||'記載なし')}</dd>`:''}<dt>出典</dt><dd>${h(f.src)}</dd>${f.s?`<dt>測地系判別</dt><dd>${h(f.s)}</dd>`:''}${f.m?`<dt>地図名</dt><dd>${h(f.m)}</dd>`:''}</dl>
  ${/図上/.test(f.c||'')?'<p class="note">図上読取の座標です。位置の目安としてだけ使ってください。</p>':''}<p class="note">${f.y==='house'?'家屋図の形と番号は市の資料の表示です。登記の家屋番号と一致するか確認してください。':f.y==='chi'?'地番図は市が作った参考図です。筆界の位置を示すものではありません。':'地図データの位置だけで筆界は確定できません。地積測量図・立会・既存標と照合してください。'}</p>
- <h3>${f.y==='house'?'外周の点':f.y==='chi'?'地番図の折れ点':'筆界点'}（${v.length}点）</h3><table><tr><th>点</th><th>X</th><th>Y</th><th>次点まで</th><th></th></tr>${v.map((q,i)=>`<tr><td>${i+1}</td><td>${q.X.toFixed(2)}</td><td>${q.Y.toFixed(2)}</td><td>${q.L.toFixed(2)}</td><td><button data-v="${i}">探す</button></td></tr>`).join('')}</table>`;
- showSheet('l:'+f.i);lay.draw();$('s-x').onclick=closeSheet;el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>showLot(also[b.dataset.w],also));el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const q=v[b.dataset.v];sel={...q,lot:true,name:`${f.t} 点${+b.dataset.v+1}（${LY[f.y].n}）`,zone:set.zone,kind:'筆界点'};seek(sel)})}
+ <h3>${f.y==='house'?'外周の点':f.y==='chi'?'地番図の折れ点':'筆界点'}（${v.length}点）</h3><p class="sub">図や地図の番号を押すと、その点が選ばれます。番号はこのアプリが付けたもので、地積測量図の点名とは違います。</p><div id="lt-f"><canvas id="lt-c" role="img" aria-label="筆の形と点の番号"></canvas><button id="lt-z" hidden></button><small id="lt-m"></small></div><table class="lt"><tr><th>点</th><th>X</th><th>Y</th><th>次点まで</th><th></th></tr>${v.map((q,i)=>`<tr data-r="${i}"><td><b>${i+1}</b></td><td>${q.X.toFixed(2)}</td><td>${q.Y.toFixed(2)}</td><td>${q.L.toFixed(2)}</td><td><button data-v="${i}">探す</button></td></tr>`).join('')}</table>`;
+ showSheet('l:'+f.i);lay.draw();$('s-x').onclick=closeSheet;el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>showLot(also[b.dataset.w],also));el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{lotPick(+b.dataset.v);seek(sel)});
+ el.querySelectorAll('tr[data-r]').forEach(t=>t.onclick=e=>{if(!e.target.closest('button'))lotPick(+t.dataset.r)});$('lt-z').onclick=()=>{lotFull=!lotFull;lotFig()};
+ $('lt-c').onclick=e=>{const b=$('lt-c').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let m=null,d=30;for(const h of figHit){const k=Math.min(Math.hypot(h.x-x,h.y-y),Math.hypot(h.px-x,h.py-y));if(k<d){d=k;m=h}}if(m)lotPick(m.i,{row:1,full:lotFull})};
+ $('lt-go').onclick=()=>{if(lotI>=0)return seek(sel);peek(false);const e=$('sheet');e.scrollTop=$('lt-f').offsetTop-(phone.matches?e.querySelector('.head').offsetHeight+100:60);toast('図の番号か、一覧の行を押して選んでください')};
+ lotFig();if(same>=0)lotPick(same)}
 
 /* ---------- 探索画面 ---------- */
 let tgt=null,up=true,wake=null;
@@ -300,7 +326,7 @@ function radar(){const cv=$('radar'),W=cv.clientWidth,H=cv.clientHeight,r=Math.m
  const nn=XY(0,rg*.97);c.font='800 16px sans-serif';c.textAlign='center';c.textBaseline='middle';txt(c,'北',nn[0],nn[1]);
  const T=LL(tgt.lon,tgt.lat);c.beginPath();c.moveTo(cx,cy);c.lineTo(...T);c.strokeStyle='#d5203a';c.lineWidth=3;c.setLineDash([8,6]);c.stroke();c.setLineDash([]);
  c.font='700 12px sans-serif';c.textAlign='left';if(rg<=500)for(const p of pts)if(p.id!==tgt.id&&Math.abs(p.lat-pos.lat)<.01&&Math.abs(p.lon-pos.lon)<.01){const q=LL(p.lon,p.lat);if(q[0]>0&&q[0]<W&&q[1]>0&&q[1]<H){sym(c,q[0],q[1],p,0,.8);c.font='700 12px sans-serif';txt(c,p.name,q[0]+15,q[1])}}
- if(tgt.lot){c.beginPath();c.arc(T[0],T[1],4,0,7);c.fillStyle='#d5203a';c.fill()}else sym(c,T[0],T[1],tgt,0,1);c.beginPath();c.arc(T[0],T[1],18,0,7);c.strokeStyle='#d5203a';c.lineWidth=4;c.stroke();
+ if(tgt.lot){{c.beginPath();c.arc(T[0],T[1],4,0,7);c.fillStyle='#d5203a';c.fill()}}else sym(c,T[0],T[1],tgt,0,1);c.beginPath();c.arc(T[0],T[1],18,0,7);c.strokeStyle='#d5203a';c.lineWidth=4;c.stroke();if(tgt.lot&&lotV&&lotI===tgt.i)lotNums(c,lotV,v=>LL(v.lon,v.lat)[0],v=>LL(v.lon,v.lat)[1],{w:W,h:H,d:32});
  c.save();c.translate(cx,cy);c.rotate(((head??0)-rot)*G.R);c.beginPath();if(head!=null){c.moveTo(0,-15);c.lineTo(11,12);c.lineTo(0,6);c.lineTo(-11,12);c.closePath()}else c.arc(0,0,8,0,7);c.fillStyle='#1464f0';c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();c.restore();
  $('sk-d').innerHTML=d.d<1000?`${d.d<100?d.d.toFixed(1):Math.round(d.d)}<small> m</small>`:`${(d.d/1000).toFixed(2)}<small> km</small>`;
  let t=dir(d.b)+'の方向';if(head!=null){const v=(d.b-head+540)%360-180,a=Math.abs(v);t=a<12?'正面':a>168?'真後ろ':`${v>0?'右':'左'}へ ${Math.round(a)}°`}$('sk-t').textContent=t;
