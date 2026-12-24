@@ -1,4 +1,4 @@
-const V='kijun-23',T='kijun-tiles',MAX=3000;
+const V='kijun-24',T='kijun-tiles',MAX=3000;
 const CORE=['./','index.html','style.css','app.js','geo.js','city.js','manifest.webmanifest','icons/180.png','icons/192.png','lib/leaflet.js','lib/leaflet.css','lib/pdf.min.js','lib/pdf.worker.min.js','lib/cmaps/UniJIS-UTF16-H.bcmap','lib/cmaps/90ms-RKSJ-H.bcmap','lib/cmaps/90msp-RKSJ-H.bcmap','lib/cmaps/UniJIS-UCS2-H.bcmap','lib/cmaps/Adobe-Japan1-UCS2.bcmap'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('kijun-')&&x!==V&&x!==T).map(x=>caches.delete(x)))).then(()=>clients.claim())));
