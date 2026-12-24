@@ -719,7 +719,7 @@ async function merge(es,sh){const o=JSON.parse(await (await sh.file()).text());i
  for(const[k,v]of Object.entries(o.tomb||{}))if(!tomb[k]||v.t>tomb[k].t)tomb[k]=v;await saveTomb();const dead=(n,v)=>tomb[TK[n](v)]?.x===1,n={p:0,r:0,l:0,d:0,f:0};
  // 向こうで削除された物をこちらからも消す
  const kill=async(st,items,key)=>{for(const v of items)if(dead(st,v))await(st==='pdfs'?delPdf:k=>del(st,k))(key(v))};const lpd=await all('pdfs'),lph=await all('photos');await kill('points',pts,v=>v.id);await kill('links',links,v=>v.k);await kill('pdfs',lpd,v=>v.name);await kill('photos',lph,v=>v.k);
- const np=o.points.filter(v=>!dead('points',v)&&(!byId.has(v.id)||v.X0!=null&&byId.get(v.id).X0==null||v.gx!=null&&byId.get(v.id).gx==null));n.p=np.length;await putRaw('points',np);
+ const np=o.points.filter(v=>!dead('points',v)&&(!byId.has(v.id)||v.X0!=null&&byId.get(v.id).X0==null||v.gx!=null&&byId.get(v.id).gx==null||isList(byId.get(v.id))&&!isList(v)));n.p=np.filter(v=>!byId.has(v.id)).length;n.u=np.length-n.p;await putRaw('points',np);
  const nr=o.recs.filter(r=>!(recs.get(r.id)?.t>=r.t));n.r=nr.length;await putRaw('recs',nr);
  const hl=new Set(links.map(l=>l.k)),nl=o.links.filter(l=>!dead('links',l)&&!hl.has(l.k));n.l=nl.length;await putRaw('links',nl);
  const by=new Map(es.map(e=>[e.name,e])),buf=async k=>{const e=by.get(k);if(!e)throw Error('共有ファイルが壊れています（'+k+'）');return(await e.file()).arrayBuffer()};
@@ -727,7 +727,7 @@ async function merge(es,sh){const o=JSON.parse(await (await sh.file()).text());i
  const hf=new Set(lph.map(p=>p.id+'¦'+p.t));for(const[i,p]of o.photos.entries()){if(dead('photos',p)||hf.has(p.id+'¦'+p.t))continue;await putRaw('photos',[{...p,buf:await buf(`photo${i}.jpg`)}]);n.f++}
  for(const m of o.pars||[])if(!pars[m.k.slice(3)])await putRaw('meta',[m]);
  set.era=(o.eraT||0)>(set.eraT||0)?{...set.era,...o.era}:{...o.era,...set.era};set.eraT=Math.max(o.eraT||0,set.eraT||0);await putRaw('meta',[set]);await load();await hints();
- return`共有ファイル（${new Date(o.t).toLocaleString('ja-JP')} 作成）を取り込みました。新しく入った物：点${n.p}・記録${n.r}・PDF${n.d}・紐づけ${n.l}・写真${n.f}`}
+ return`共有ファイル（${new Date(o.t).toLocaleString('ja-JP')} 作成）を取り込みました。新しく入った物：点${n.p}・記録${n.r}・PDF${n.d}・紐づけ${n.l}・写真${n.f}${n.u?`。照合などの情報を更新した点：${n.u.toLocaleString()}`:''}`}
 async function shareOut(){const b=await shareBlob();await out(SHARE,b,'application/zip')}
 // パソコンのChrome/Edge：決めた1つのファイルと、読み込み→書き込みをまとめて行う
 async function syncFile(pick){let m=await get('meta','share');if(pick||!m){const w=await showSaveFilePicker({suggestedName:SHARE,types:[{description:'共有ファイル',accept:{'application/zip':['.zip']}}]});m={k:'share',h:w,name:w.name};await putRaw('meta',[m])}
