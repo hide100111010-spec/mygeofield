@@ -41,13 +41,16 @@ function zoneOf(s,d){s=String(s??'');const i=ZONE.indexOf(s.trim()[0]);if(s.trim
 function kindOf(fn){const b=nk(fn).toUpperCase();if(/(^|[^A-Z])(S_S|T_S|TT_S)_\d/.test(b))return'節点';if(/(^|[^A-Z])(TH|H)_\d/.test(b))return'補助点';if(/(^|[^A-Z])(TKT|TT|T)_\d/.test(b))return'多角点';if(/(^|[^A-Z])(TKS|S)_\d/.test(b))return'三角点';return'基準点'}
 function mk(o){const l=toLL(o.X,o.Y,o.zone);return{...o,...l,id:`${o.name}|${o.X.toFixed(3)}|${o.Y.toFixed(3)}`}}
 // 国土地理院「基準点成果等閲覧サービス」のKML。緯度経度（表示用の値）を平面直角座標に直す
-function readKml(t,fn,zone){const d=new DOMParser().parseFromString(t,'text/xml'),out=[],bad=[];let lv=0;if(d.querySelector('parsererror'))throw Error('KMLを読めません。書き出し直してください');const Pm=[...d.getElementsByTagNameNS('*','Placemark')],tx=(e,n)=>e.getElementsByTagNameNS('*',n)[0]?.textContent||'';
- Pm.forEach((e,i)=>{const A={};for(const m of tx(e,'description').matchAll(/<tr>\s*<td>(.*?)<\/td>\s*<td>(.*?)<\/td>\s*<\/tr>/g))A[nk(m[1])]=nk(m[2].replace(/<[^>]*>/g,''));const c=tx(e,'coordinates').trim().split(','),lo=num(c[0]),la=num(c[1]),nm=nk(tx(e,'name')||A['点名']).replace(/\s+/g,'');
+function readKml(t,fn,zone){const out=[],bad=[];let lv=0,L;
+ if(/^\s*\{/.test(t))L=(JSON.parse(t).features||[]).filter(f=>f.geometry?.type==='Point').map(f=>({A:Object.fromEntries(Object.entries(f.properties||{}).map(([k,v])=>[nk(k),nk(v)])),nm:f.properties?.name,c:f.geometry.coordinates}));
+ else{const d=new DOMParser().parseFromString(t,'text/xml');if(d.querySelector('parsererror'))throw Error('KMLを読めません。書き出し直してください');const tx=(e,n)=>e.getElementsByTagNameNS('*',n)[0]?.textContent||'';
+  L=[...d.getElementsByTagNameNS('*','Placemark')].map(e=>{const A={};for(const m of tx(e,'description').matchAll(/<tr>\s*<td>(.*?)<\/td>\s*<td>(.*?)<\/td>\s*<\/tr>/g))A[nk(m[1])]=nk(m[2].replace(/<[^>]*>/g,''));return{A,nm:tx(e,'name'),c:tx(e,'coordinates').trim().split(',')}})}
+ L.forEach(({A,nm:n0,c},i)=>{const lo=num(c[0]),la=num(c[1]),nm=nk(n0||A['点名']).replace(/\s+/g,'');
   if(/水準点/.test(A['種別']||'')){lv++;return}if(!nm||!(la>20&&la<46&&lo>122&&lo<154)){bad.push(`${i+1}番目`);return}
   const q=toXY(la,lo,zone),g=/^[1-4]級/.exec(A['等級']||'')?.[0]||'',ad=A['助言番号']||'',m=/^([HR])(\d+)/.exec(ad),y=m?(m[1]==='H'?1988:2018)+ +m[2]:null,stop=/停止|不良/.test(A['成果状態']||'');
   // 正常＝平成28年の地震に対応済みの成果。停止＝地震の後、改定されていない成果
   out.push(mk({name:nm,X:q.X,Y:q.Y,z:null,zone,kind:/街区三角/.test(A['種別'])?'三角点':/街区多角/.test(A['種別'])?'多角点':g?g+'基準点':'基準点',addr:'',mat:'',code:A['成果ID']||'',day:'',dead:'',dat:A['成果区分']||'',fix:false,gsi:1,adv:ad,org:A['計画機関名']||'',wk:A['作業内容']||'',stop,era0:stop&&!(y>2016)?'pre16':'post16',src:fn}))});
- return{pts:out,bad,lv,n:Pm.length}}
+ return{pts:out,bad,lv,n:L.length}}
 // 国土交通省の道路基準点（国道の距離標）。緯度経度の度分秒を平面直角座標に直す
 function readRoad(rows,H,fn,zone){const out=[],bad=[],ix=n=>H.indexOf(n);
  for(let i=1;i<rows.length;i++){const g=n=>nk(rows[i][ix(n)]),v=k=>{const d=num(g(k+'(度)')),m=num(g(k+'(分)')),s=num(g(k+'(秒)'));return m>=0&&m<60&&s>=0&&s<60?d+m/60+s/3600:NaN},la=v('緯度'),lo=v('経度'),nm=g('地点標名称'),rt=g('路線'),of=g('事務所');
