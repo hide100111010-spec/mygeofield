@@ -40,7 +40,16 @@ const ZONE='ⅠⅡⅢⅣⅤⅥⅦⅧⅨ';
 function zoneOf(s,d){s=String(s??'');const i=ZONE.indexOf(s.trim()[0]);if(s.trim()&&i>=0)return i+1;const m=nk(s).match(/\d+/);const v=m?+m[0]:0;return v>=1&&v<=19?v:d}
 function kindOf(fn){const b=nk(fn).toUpperCase();if(/(^|[^A-Z])(S_S|T_S|TT_S)_\d/.test(b))return'節点';if(/(^|[^A-Z])(TH|H)_\d/.test(b))return'補助点';if(/(^|[^A-Z])(TKT|TT|T)_\d/.test(b))return'多角点';if(/(^|[^A-Z])(TKS|S)_\d/.test(b))return'三角点';return'基準点'}
 function mk(o){const l=toLL(o.X,o.Y,o.zone);return{...o,...l,id:`${o.name}|${o.X.toFixed(3)}|${o.Y.toFixed(3)}`}}
+// 国土交通省の道路基準点（国道の距離標）。緯度経度の度分秒を平面直角座標に直す
+function readRoad(rows,H,fn,zone){const out=[],bad=[],ix=n=>H.indexOf(n);
+ for(let i=1;i<rows.length;i++){const g=n=>nk(rows[i][ix(n)]),v=k=>{const d=num(g(k+'(度)')),m=num(g(k+'(分)')),s=num(g(k+'(秒)'));return m>=0&&m<60&&s>=0&&s<60?d+m/60+s/3600:NaN},la=v('緯度'),lo=v('経度'),nm=g('地点標名称'),rt=g('路線'),of=g('事務所');
+  if(!nm||!(la>20&&la<46&&lo>122&&lo<154)){bad.push(`${i+1}行目`);continue}
+  // 長崎県は1系、そのほかの九州は2系
+  const z=/^長崎/.test(of)?1:/^九州/.test(g('地方整備局'))?2:zone,q=toXY(la,lo,z),x=[/現道/.test(g('現旧新区分'))?'':g('現旧新区分'),/^0*$/.test(g('補助番号'))?'':'補助'+g('補助番号')].filter(Boolean).join('・'),h=num(g('標高')),how=g('緯度経度取得方法'),pr=g('緯度経度適用パラメータ');
+  out.push(mk({name:`${/国道/.test(g('道路種別'))?`国道${+rt||rt}号`:'高速'+rt} ${nm}k${x?`(${x})`:''}`,X:q.X,Y:q.Y,z:isNaN(h)?null:h,zone:z,kind:'道路基準点',addr:of,mat:'距離標のそばの金属鋲',code:g('ucode'),day:g('業務完了日'),dead:'',dat:'世界測地系',fix:false,how:how+(/TKY2JGD/i.test(pr)?'（日本測地系から変換）':''),src:fn}))}
+ return{pts:out,bad}}
 function readCsv(t,fn,zone,kind){const rows=csv(t),out=[],bad=[];if(!rows.length)return{pts:out,bad};
+ const D=rows[0].map(nk);if(D.includes('地点標名称')&&D.includes('緯度(度)'))return readRoad(rows,D,fn,zone);
  const H=rows[0].map(nk),f=(...n)=>{for(const x of n){const i=H.findIndex(h=>x instanceof RegExp?x.test(h):h===x);if(i>=0)return i}return-1};
  let c={name:f('街区点・補助点名称','点名','点名称','名称',/点.*名/,/点番/,/^名/),X:f('X座標','X',/^X/i),Y:f('Y座標','Y',/^Y/i),cX:f('補正後X座標'),cY:f('補正後Y座標'),cz:f('補正後標高'),z:f('標高',/^(Z|H|標高)/i),dead:f('廃点情報'),zone:f('座標系'),dat:f('測地系'),addr:f('所在地'),mat:f('材質区分',/材質|標識/),code:f('基準点コード'),day:f('測量年月日'),kd:f('種別'),era:f('成果の時期'),chk:f('数値の確認'),pf:f('PDF'),ps:f('PDFサイズ')};
  let st=1;if(c.X<0||c.Y<0||c.name<0){const r=rows[0],k=r.findIndex((_,i)=>i>0&&!isNaN(num(r[i]))&&!isNaN(num(r[i+1])));if(k<0)return{pts:out,bad:['見出し行に 点名・X座標・Y座標 が見つかりません']};c=Object.fromEntries(Object.keys(c).map(x=>[x,-1]));c.name=k-1;c.X=k;c.Y=k+1;c.z=k+2;st=0}
