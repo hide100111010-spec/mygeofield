@@ -121,3 +121,5 @@ body.picking #map{cursor:crosshair}.pk-box{position:absolute;z-index:900;border:
 .row em i{font-style:normal;white-space:nowrap}.nr .row em i{display:block}
 .zed.sk{grid-template-columns:1fr 1fr;margin-top:8px}.zed.sk label{margin:0;min-width:0}.zed.sk input{width:100%;box-sizing:border-box;font-size:18px;font-weight:700;margin-top:4px}a.bt{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:6px 14px;border:1px solid #8a97ad;border-radius:10px;background:#fff;color:var(--ink);font-weight:700;text-decoration:none;box-sizing:border-box;flex:1}
 .how{margin:6px 0 8px;padding-left:1.5em;font-size:14px;line-height:1.7}
+.vk{display:table;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;margin-top:3px;border:1.5px solid;white-space:nowrap}.v-sk{background:#0b7a4b;border-color:#0b7a4b;color:#fff}.v-ok{color:#1d5f8f;background:#eef6fc}.v-ng{background:#c01733;border-color:#c01733;color:#fff}.v-no{color:#9a4600;background:#fff6ea;border-style:dashed}
+.note.good{background:#e6f6ec;border-color:#12a150}
