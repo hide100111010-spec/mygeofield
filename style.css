@@ -117,5 +117,5 @@ body.picking #map{cursor:crosshair}.pk-box{position:absolute;z-index:900;border:
 .tsl{display:block;margin-top:10px}.me-ts{width:100%;box-sizing:border-box;font-size:19px;font-weight:700;margin-top:4px}.me-df{margin:8px 0 0}.me-df b{display:inline;font-size:18px}.me-df:empty{display:none}
 .nr.qo .qk{display:none}.nr .row>svg,.nr .row>img{flex:none}
 @media(max-width:350px){.nr .row{padding-inline:8px;gap:8px}.nr .row em{font-size:14px}.nr .go{padding:6px 10px;margin-right:8px}.tabs button{font-size:14px}}
-.nr .row small,.nr .qk{white-space:nowrap}.nr .row em{white-space:normal;text-align:right;width:4.3em;flex:none;line-height:1.35}.nr .row{gap:8px}
+.nr .qk{white-space:nowrap}.nr .row small span{white-space:nowrap}.nr .row em{white-space:normal;text-align:right;width:4.3em;flex:none;line-height:1.35}.nr .row{gap:8px}
 .row em i{font-style:normal;white-space:nowrap}.nr .row em i{display:block}
