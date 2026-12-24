@@ -109,3 +109,4 @@ body.picking #map{cursor:crosshair}.pk-box{position:absolute;z-index:900;border:
 @media(max-width:799px),(max-height:500px){#lt-f{top:var(--lh,96px)}}@media(max-height:500px){#lt-c{height:130px}}
 .wx{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 8px;align-items:end}.wx label,.wx div{font-size:13px;font-weight:600;color:var(--sub);margin:0;min-width:0}.wx input{width:100%;box-sizing:border-box;font-size:19px;font-weight:700;padding:8px;margin-top:4px}.wx b{display:block;font-size:19px;color:var(--navy);padding:9px 2px}
 .kt tr[data-m]{cursor:pointer}.pk-b #pk-d{grid-column:1/-1}
+#tools #b-wx{font-size:12px;padding:0}

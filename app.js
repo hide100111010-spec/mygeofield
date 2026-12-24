@@ -146,7 +146,7 @@ function nowSet(v){nowOpen=v;nowT=0;now()}
 $('now').addEventListener('pointerdown',()=>{nowHold=true});for(const t of['pointerup','pointercancel'])addEventListener(t,()=>setTimeout(()=>{nowHold=false},60));
 phone.addEventListener('change',()=>{nowT=0;now();$('disp').hidden=true;$('b-disp').setAttribute('aria-expanded',false);if($('sheet').querySelector('.grab'))peek($('sheet').classList.contains('peek'))});
 addEventListener('resize',()=>{dock();if($('lt-c'))lotFig()});
-function dispPanel(){const el=$('disp');el.innerHTML=`<h3>図面</h3>${$('lays').innerHTML||'<p class="sub">「データ」で地図を読み込むと選べます</p>'}<h3>背景の地図</h3><div class="two">${$('bases').innerHTML}</div><button id="dp-w">気象（TSの補正用）</button><button id="dp-l">アイコンの凡例</button>`;
+function dispPanel(){const el=$('disp');el.innerHTML=`<h3>図面</h3>${$('lays').innerHTML||'<p class="sub">「データ」で地図を読み込むと選べます</p>'}<h3>背景の地図</h3><div class="two">${$('bases').innerHTML}</div><button id="dp-w">TSの補正値（気象・縮尺）</button><button id="dp-l">アイコンの凡例</button>`;
  el.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{$('lays').querySelector(`[data-y=${b.dataset.y}]`).click();dispPanel()});el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{$('bases').querySelector(`[data-b=${b.dataset.b}]`).click();dispPanel()});$('dp-w').onclick=()=>{dispShow(false);wxOpen()};$('dp-l').onclick=()=>{dispShow(false);legend()}}
 function dispShow(v){$('disp').hidden=!v;$('b-disp').setAttribute('aria-expanded',v);if(v){$('hits').innerHTML='';dispPanel()}}
 $('b-disp').onclick=()=>dispShow($('disp').hidden);$('q').addEventListener('focus',()=>dispShow(false));
@@ -345,19 +345,25 @@ const refr=(t,P,l)=>273.15/1013.25*ngOf(l)*P/(273.15+t)-.6e-6;
 const wxPpm=(t,P,o)=>(refr(o.t,o.p,o.l)-refr(t,P,o.l))*1e6;
 const wxStd=()=>({t:15,p:1013.25,l:.66,...set.wx});
 async function wxGet(url,ms=12000){const c=new AbortController,k=setTimeout(()=>c.abort(),ms);try{const f=await fetch(url,{signal:c.signal,cache:'no-store'});if(!f.ok)throw Error(f.status);return f}finally{clearTimeout(k)}}
-async function wxLoad(){const c=map.getCenter(),at=pos&&!sim?{lat:pos.lat,lon:pos.lon,n:'現在地'}:{lat:pos?.lat??c.lat,lon:pos?.lon??c.lng,n:pos?'試し用の現在地':'地図の中心'};
+const wxAt=()=>{const c=map.getCenter();return pos&&!sim?{lat:pos.lat,lon:pos.lon,n:'現在地'}:{lat:pos?.lat??c.lat,lon:pos?.lon??c.lng,n:pos?'試し用の現在地':'地図の中心'}};
+// その場所の縮尺係数と、標高（基準面までの投影）の係数。TSの水平距離 × 両方 ＝ 座標上の平面距離
+function gridAt(at,H){const y=G.toXY(at.lat,at.lon,set.zone).Y,k=y/(RE*M0),m=M0*(1+k*k/2+k**4/24),h=RE/(RE+H+GEOID);return{y,m,h,t:m*h}}
+const nearH=at=>{const n=pts.filter(p=>p.z!=null).map(p=>[p,G.delta(at,p).d]).sort((a,b)=>a[1]-b[1])[0];return n&&n[1]<5000?{H:n[0].z,Hs:`近くの点 ${n[0].name} の標高`}:{H:0,Hs:'標高が分からないため0m'}};
+async function wxLoad(){const at=wxAt();
  const T=(await(await wxGet(AMO+'data/latest_time.txt')).text()).trim(),key=T.replace(/\D/g,'').slice(0,14);const[tb,ob]=await Promise.all([wxSt||wxGet(AMO+'const/amedastable.json').then(r=>r.json()),wxGet(`${AMO}data/map/${key}.json`).then(r=>r.json())]);wxSt=tb;
  let H=null,Hs='';try{const e=await(await wxGet(`https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php?lon=${at.lon.toFixed(6)}&lat=${at.lat.toFixed(6)}&outtype=JSON`,8000)).json();if(isFinite(e.elevation)&&e.elevation!=='-----'){H=+e.elevation;Hs='国土地理院の標高データ'}}catch{}
- if(H==null){const n=pts.filter(p=>p.z!=null).map(p=>[p,G.delta(at,p).d]).sort((a,b)=>a[1]-b[1])[0];if(n&&n[1]<5000){H=n[0].z;Hs=`近くの点 ${n[0].name} の標高`}else{H=0;Hs='標高が分からないため0m'}}
+ if(H==null)({H,Hs}=nearH(at));
  const S=Object.entries(ob).map(([k,o])=>{const s=tb[k];if(!s)return null;const q={n:s.kjName,H:s.alt,lat:s.lat[0]+s.lat[1]/60,lon:s.lon[0]+s.lon[1]/60,o};q.d=G.delta(at,q).d;return q}).filter(Boolean).sort((a,b)=>a.d-b.d),ok=(q,k)=>Array.isArray(q.o[k])&&q.o[k][0]!=null&&!q.o[k][1];
  const a=S.find(q=>ok(q,'temp')),u=S.find(q=>ok(q,'humidity')),P=S.filter(q=>ok(q,'normalPressure')&&q.d<15e4).slice(0,3);if(!a||a.d>1e5)throw Error('近くに気温の観測所がありません');
  const t=a.o.temp[0]+.005*(a.H-H);let p0=null;if(P.length){let w=0,v=0;for(const q of P){const k=1/Math.max(q.d,1000)**2;w+=k;v+=k*q.o.normalPressure[0]}p0=v/w}
- return wx={T,at,H,Hs,t:Math.round(t*10)/10,ts:a,p:p0==null?null:Math.round(pAt(p0,H,t)*10)/10,p0,ps:P,u:u?u.o.humidity[0]:null,us:u,mt:null,mp:null}}
+ return wx={T,at,H,Hs,t:Math.round(t*10)/10,ts:a,p:p0==null?null:Math.round(pAt(p0,H,t)*10)/10,p0,ps:P,u:u?u.o.humidity[0]:null,us:u,mt:null,mp:null,mh:null}}
 const hm=T=>new Date(T).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-function wxShow(st){plainSheet();closeSheet();const el=$('sheet'),w=wx,o=wxStd(),t=w?.mt??w?.t??null,P=w?.mp??w?.p??null,ppm=t!=null&&P!=null?wxPpm(t,P,o):null,old=w?.T?(Date.now()-new Date(w.T))/6e4:0;
- el.innerHTML=`<div class="head"><div><h2>気象（TSの補正用）</h2><span class="sub">${st==='load'?'気象庁の観測値を取り込んでいます…':w?.T?`${hm(w.T)} の観測から計算　${w.at.n}・標高 ${w.H.toFixed(0)} m`:'観測値がまだありません'}</span></div><button id="s-x">閉じる</button></div>
+function wxShow(st){plainSheet();closeSheet();const el=$('sheet'),w=wx,o=wxStd(),t=w?.mt??w?.t??null,P=w?.mp??w?.p??null,ppm=t!=null&&P!=null?wxPpm(t,P,o):null,old=w?.T?(Date.now()-new Date(w.T))/6e4:0,at=w?.at&&G.delta(w.at,wxAt()).d<300?w.at:wxAt(),h0=w?.at===at&&w.H!=null?{H:w.H,Hs:w.Hs}:nearH(at),H=w?.mh??h0.H;
+ el.innerHTML=`<div class="head"><div><h2>TSの補正値</h2><span class="sub">${st==='load'?'気象庁の観測値を取り込んでいます…':w?.T?`気象は ${hm(w.T)} の観測から計算`:'気象の観測値がまだありません'}</span></div><button id="s-x">閉じる</button></div>
  ${st&&st!=='load'?`<p class="note">${h(st)}</p>`:''}${old>90?`<p class="note">${Math.floor(old/60)}時間前の観測値です。電波のある所で更新するか、実測値を入れてください。</p>`:''}
- <div class="wx"><label>気温（℃）<input id="wx-t" type="number" step="0.1" inputmode="decimal" value="${t??''}"></label><label>気圧（hPa）<input id="wx-p" type="number" step="0.1" inputmode="decimal" value="${P??''}"></label><div>湿度<b>${w?.u!=null?w.u+'%':'—'}</b></div></div>
+ <h3>縮尺と標高の補正（${at.n}）</h3><div class="fixed"><b>座標上の距離 ＝ TSの水平距離 × <span id="gr-t"></span></b><p class="sub" id="gr-n"></p></div>
+ <div class="wx"><div>縮尺係数<b id="gr-m"></b></div><div>標高の係数<b id="gr-h"></b></div><label>標高（m）<input id="gr-i" type="number" step="1" inputmode="decimal" value="${Math.round(H)}"></label></div><p class="sub">${set.zone}系・原点から<span id="gr-y"></span> km。標高は${w?.mh!=null?'手入力':h(h0.Hs)}、ジオイド高は${GEOID} mで計算。TSやCADの側で縮尺補正をしているときは、重ねてかけないでください。</p>
+ <h3>気象の補正</h3><div class="wx"><label>気温（℃）<input id="wx-t" type="number" step="0.1" inputmode="decimal" value="${t??''}"></label><label>気圧（hPa）<input id="wx-p" type="number" step="0.1" inputmode="decimal" value="${P??''}"></label><div>湿度<b>${w?.u!=null?w.u+'%':'—'}</b></div></div>
  <p class="sub">TSにはこの気温と気圧を入れます。温度計や気圧計があれば、測った値に書きかえてください。気圧は、標高の分を引いた<b>現地の気圧</b>です。</p>
  <div class="fixed"><b id="wx-r"></b><p class="sub" id="wx-n"></p></div>
  <div class="btns"><button class="pri" id="wx-g">${w?'最新に更新':'観測値を取り込む'}</button><button id="wx-c">コピー</button></div>
@@ -366,9 +372,11 @@ function wxShow(st){plainSheet();closeSheet();const el=$('sheet'),w=wx,o=wxStd()
  <p class="sub">出典：気象庁ホームページ（アメダス）、国土地理院（標高）の値を加工。標高を調べるため、現在地の緯度・経度を国土地理院へ送ります。観測所と現場では気温が違うことがあります。気温と気圧の実測が決められている測量では、必ず器械のそばで測った値を使ってください。</p>`;
  el.hidden=false;el.scrollTop=0;$('s-x').onclick=closeSheet;
  const n=(id,d)=>{const v=parseFloat($(id).value);return isFinite(v)?v:d},calc=()=>{const t=n('wx-t',null),P=n('wx-p',null),o=wxStd();if(t==null||P==null||t<-40||t>55||P<600||P>1080){$('wx-r').textContent='気温と気圧を入れると、補正量が出ます';$('wx-n').textContent='';return null}const k=wxPpm(t,P,o);$('wx-r').textContent=`補正量の目安　${k>=0?'+':'−'}${Math.abs(k).toFixed(1)} ppm`;$('wx-n').textContent=`標準の条件（${o.t}℃・${o.p} hPa）のまま測ると、100mで ${Math.abs(k/10).toFixed(1)} mm ${k>=0?'短く':'長く'}出ます。TSに気温と気圧を入れてあれば、この補正を重ねてかけないでください。`;return k};
+ const grd=()=>{const H=n('gr-i',0),q=gridAt(at,H),d=(q.t-1)*1e5;$('gr-t').textContent=q.t.toFixed(6);$('gr-m').textContent=q.m.toFixed(6);$('gr-h').textContent=q.h.toFixed(6);$('gr-y').textContent=(q.y<0?'西へ ':'東へ ')+Math.abs(q.y/1000).toFixed(1);$('gr-n').textContent=`100mで ${Math.abs(d).toFixed(1)} mm ${d<0?'短く':'長く'}なります（${((q.t-1)*1e6).toFixed(0).replace('-','−')} ppm）`};grd();
+ $('gr-i').oninput=()=>{const H=n('gr-i',null);wx??={T:null,mt:null,mp:null,ps:[]};wx.mh=H;grd();if(H!=null&&wx.p0!=null&&wx.mp==null){wx.p=Math.round(pAt(wx.p0,H,wx.t)*10)/10;$('wx-p').value=wx.p;calc()}};
  const man=()=>{const t=n('wx-t',null),P=n('wx-p',null);wx??={T:null,mt:null,mp:null,ps:[]};wx.mt=t===wx.t?null:t;wx.mp=P===wx.p?null:P;calc()};$('wx-t').oninput=$('wx-p').oninput=man;
  for(const i of['wx-t0','wx-p0','wx-l'])$(i).onchange=()=>{const l=n('wx-l',.66);set.wx={t:n('wx-t0',15),p:n('wx-p0',1013.25),l:l>.3&&l<2?l:.66};put('meta',set);calc()};
- $('wx-g').onclick=wxOpen;$('wx-c').onclick=()=>{const t=n('wx-t',null),P=n('wx-p',null);if(t==null||P==null)return toast('気温と気圧がまだありません');const M=wx?.mt!=null||wx?.mp!=null||!wx?.T;copy([`日時 ${new Date().toLocaleString('ja-JP')}`,`気温 ${t} ℃`,`気圧 ${P} hPa`,...(wx?.u!=null?[`湿度 ${wx.u} %`]:[]),M?'値 手入力を含む':`値 気象庁アメダス ${hm(wx.T)} から計算（気温 ${wx.ts.n}、気圧 ${wx.ps.map(q=>q.n).join('・')}、標高 ${wx.H.toFixed(0)} m）`].join('\r\n'),'気象の値をコピーしました')};calc()}
+ $('wx-g').onclick=wxOpen;$('wx-c').onclick=()=>{const t=n('wx-t',null),P=n('wx-p',null);if(t==null||P==null)return toast('気温と気圧がまだありません');const M=wx?.mt!=null||wx?.mp!=null||!wx?.T,gq=gridAt(at,n('gr-i',0));copy([`日時 ${new Date().toLocaleString('ja-JP')}`,`気温 ${t} ℃`,`気圧 ${P} hPa`,...(wx?.u!=null?[`湿度 ${wx.u} %`]:[]),M?'値 手入力を含む':`値 気象庁アメダス ${hm(wx.T)} から計算（気温 ${wx.ts.n}、気圧 ${wx.ps.map(q=>q.n).join('・')}）`,`縮尺係数 ${gq.m.toFixed(6)}`,`標高の係数 ${gq.h.toFixed(6)}（標高 ${n('gr-i',0)} m）`,`合わせた係数 ${gq.t.toFixed(6)}`].join('\r\n'),'補正値をコピーしました')};calc()}
 async function wxOpen(){wxShow('load');const el=$('wx-g');try{await wxLoad();if($('wx-g')===el)wxShow()}catch(e){if($('wx-g')===el)wxShow(navigator.onLine===false?'圏外のため、観測値を取り込めません。温度計・気圧計の値を入れてください。':`観測値を取り込めませんでした（${e.name==='AbortError'?'時間切れ':e.message}）。少し待って更新するか、実測値を入れてください。`)}}
 
 /* ---------- 探索画面 ---------- */
