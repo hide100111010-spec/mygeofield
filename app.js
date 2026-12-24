@@ -146,8 +146,8 @@ function nowSet(v){nowOpen=v;nowT=0;now()}
 $('now').addEventListener('pointerdown',()=>{nowHold=true});for(const t of['pointerup','pointercancel'])addEventListener(t,()=>setTimeout(()=>{nowHold=false},60));
 phone.addEventListener('change',()=>{nowT=0;now();$('disp').hidden=true;$('b-disp').setAttribute('aria-expanded',false);if($('sheet').querySelector('.grab'))peek($('sheet').classList.contains('peek'))});
 addEventListener('resize',()=>{dock();if($('lt-c'))lotFig()});
-function dispPanel(){const el=$('disp');el.innerHTML=`<h3>図面</h3>${$('lays').innerHTML||'<p class="sub">「データ」で地図を読み込むと選べます</p>'}<h3>背景の地図</h3><div class="two">${$('bases').innerHTML}</div><button id="dp-l">アイコンの凡例</button>`;
- el.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{$('lays').querySelector(`[data-y=${b.dataset.y}]`).click();dispPanel()});el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{$('bases').querySelector(`[data-b=${b.dataset.b}]`).click();dispPanel()});$('dp-l').onclick=()=>{dispShow(false);legend()}}
+function dispPanel(){const el=$('disp');el.innerHTML=`<h3>図面</h3>${$('lays').innerHTML||'<p class="sub">「データ」で地図を読み込むと選べます</p>'}<h3>背景の地図</h3><div class="two">${$('bases').innerHTML}</div><button id="dp-w">気象（TSの補正用）</button><button id="dp-l">アイコンの凡例</button>`;
+ el.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{$('lays').querySelector(`[data-y=${b.dataset.y}]`).click();dispPanel()});el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{$('bases').querySelector(`[data-b=${b.dataset.b}]`).click();dispPanel()});$('dp-w').onclick=()=>{dispShow(false);wxOpen()};$('dp-l').onclick=()=>{dispShow(false);legend()}}
 function dispShow(v){$('disp').hidden=!v;$('b-disp').setAttribute('aria-expanded',v);if(v){$('hits').innerHTML='';dispPanel()}}
 $('b-disp').onclick=()=>dispShow($('disp').hidden);$('q').addEventListener('focus',()=>dispShow(false));
 
@@ -207,7 +207,7 @@ const Lay=L.Layer.extend({onAdd(m){this.c=L.DomUtil.create('canvas','leaflet-zoo
    if(head!=null&&!paused){c.save();c.translate(x,y);c.rotate(head*G.R);c.beginPath();c.moveTo(0,-26);c.lineTo(9,-9);c.lineTo(-9,-9);c.fillStyle='#1464f0';c.fill();c.restore()}
    c.beginPath();c.arc(x,y,8,0,7);c.fillStyle=stale||paused?'#7b8696':'#1464f0';c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.stroke()}
   if(z>=13){const k=z>=18?1:z>=17?.9:z>=16?.75:z>=15?.62:.42,vis=pts.filter(p=>p.lon>w&&p.lon<e&&p.lat>so&&p.lat<n).sort((a,b)=>(sel?.id===a.id)-(sel?.id===b.id)||ORD[kiOf(a.kind)]-ORD[kiOf(b.kind)]);for(const p of vis){const x=X(p.lon),y=Y(p.lat),big=sel?.id===p.id;if(pick.has(p.id)){c.beginPath();c.arc(x,y,17*Math.max(k,.7),0,7);c.fillStyle='rgba(255,196,0,.35)';c.fill();c.strokeStyle='#0f1a2e';c.lineWidth=4;c.stroke();c.strokeStyle='#ffc400';c.lineWidth=2.5;c.stroke()}sym(c,x,y,p,big,k,quake(p).k);}if(z>=14)names(c,vis.map(p=>{const big=sel?.id===p.id;return{p,big,x:X(p.lon),y:Y(p.lat),r:big?20:13*k}}),z,s)}
-  lotHit=[];if(selLot&&lotV&&z>=18)lotHit=lotNums(c,lotV,v=>X(v.lon),v=>Y(v.lat),{w:s.x,h:s.y}).out;
+  if(mea)meaDraw(c,X,Y,s);lotHit=[];if(selLot&&lotV&&z>=18)lotHit=lotNums(c,lotV,v=>X(v.lon),v=>Y(v.lat),{w:s.x,h:s.y}).out;
   if(sel?.lot&&!(selLot&&z>=18)){const x=X(sel.lon),y=Y(sel.lat);c.beginPath();c.arc(x,y,9,0,7);c.strokeStyle='#d5203a';c.lineWidth=4;c.stroke()}}});
 const lay=new Lay;lay.addTo(map);
 map.on('contextmenu',e=>{if(!sim)return;L.DomEvent.preventDefault(e.originalEvent);follow=false;simSet({lat:e.latlng.lat,lon:e.latlng.lng})});
@@ -215,11 +215,13 @@ for(const t of['touchstart','touchend','touchcancel'])$('map').addEventListener(
 map.on('dragstart',()=>{drag=true;follow=false}).on('dragend',()=>drag=false);
 map.on('click',async e=>{$('hits').innerHTML='';$('q').blur();const c=e.containerPoint;let b=null,bd=26;for(const p of pts){if(map.getZoom()<13)break;const q=map.latLngToContainerPoint([p.lat,p.lon]),d=q.distanceTo(c);if(d<bd){bd=d;b=p}}
  if(Date.now()-(pickBox.t||0)<300)return;if(picking){if(b)pickToggle(b);return}
+ if(mea){if(b)meaTo(b);else toast('基準点を押してください');return}
  if(selLot&&lotHit.length){let m=null,d=24;for(const q of lotHit){const k=Math.min(Math.hypot(q.x-c.x,q.y-c.y),Math.hypot(q.px-c.x,q.py-c.y));if(k<d){d=k;m=q}}if(m&&!(b&&bd<d))return lotPick(m.i,{row:1})}
  if(b)return showPoint(b).then(()=>unhide(b.lat,b.lon));if(map.getZoom()<17)return;const q={lat:e.latlng.lat,lon:e.latlng.lng},m=await tile(tx(q.lon)+'/'+ty(q.lat)),a=[...m.values()].filter(f=>set.on[f.y]&&inside(f,q));a.length?showLot(a.find(f=>f.y==='moj')||a.find(f=>f.y==='chi')||a[0],a):closeSheet();if(a.length)unhide(q.lat,q.lon)});
 // 押した点や筆がカードの下に隠れたら、見える所まで地図をずらす
 function unhide(la,lo){const s=$('sheet');if(!phone.matches||s.hidden||!s.classList.contains('peek'))return;const c=map.latLngToContainerPoint([la,lo]),b=s.getBoundingClientRect();if(c.y>b.top-45&&c.x<b.right+20){follow=false;map.panBy([0,c.y-(b.top-90)],{animate:true,duration:.25})}}
 $('b-base').onclick=()=>{$('bases').hidden=!$('bases').hidden};map.on('click dragstart',()=>{$('bases').hidden=true;dispShow(false)});
+$('b-wx').onclick=()=>$('wx-g')&&!$('sheet').hidden?closeSheet():wxOpen();
 $('b-leg').onclick=()=>$('sheet').querySelector('.leg')&&!$('sheet').hidden?closeSheet():legend();
 $('b-gps').onclick=()=>{if(!paused){stopGps();return toast('GPSを停止しました。地図は今の場所のまま動きません')}follow=true;startGps();compass();toast('GPSを再開しました')};
 $('b-here').onclick=()=>{if(paused)$('b-gps').onclick();follow=true;compass();if(pos)focus(pos.lat,pos.lon,Math.max(18,map.getZoom()));else{startGps();toast('現在地を測位しています')}};
@@ -249,24 +251,25 @@ $('find').onsubmit=async e=>{e.preventDefault();$('q').blur();const q=cho($('q')
  $('hits').querySelectorAll('[data-l]').forEach(b=>b.onclick=async()=>{const l=lots[b.dataset.l];$('hits').innerHTML='';follow=false;if(!set.on[l.y]){set.on[l.y]=1;layers()}showLot((await tile(l.tile)).get(l.f.i));focus(l.lat,l.lon,19)})};
 $('q').oninput=()=>{if(!$('q').value)$('hits').innerHTML=''};
 const row=p=>{const d=pos&&G.delta(pos,p);return`<button type="button" class="row" data-p="${h(p.id)}">${pIcon(p,30)}<span><b>${h(p.name)}</b><small>${h(p.kind)}${away(p)?`（${h(away(p))}）`:''}${isDead(p)?'・<b style="display:inline;color:#c01733">廃点</b>':''}　<span style="color:${ST[stat(p)][1]}">${ST[stat(p)][0]}</span>${links.some(l=>l.id===p.id)?'　点の記あり':''}</small>${qb(quake(p).k)}</span>${d?`<em>${dir(d.b)} ${dist(d.d)}</em>`:''}</button>`};
-function bindRows(el){el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('hits').innerHTML='';const p=byId.get(b.dataset.p);view('map');follow=false;showPoint(p).then(()=>focus(p.lat,p.lon,18))})}
+function bindRows(el){el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{$('hits').innerHTML='';const p=byId.get(b.dataset.p);if(mea){meaTo(p);if(mea.b===p&&!map.getBounds().contains([p.lat,p.lon]))map.fitBounds([[mea.a.lat,mea.a.lon],[p.lat,p.lon]],{padding:[60,60],paddingBottomRight:[60,phone.matches?260:60],maxZoom:19});return}view('map');follow=false;showPoint(p).then(()=>focus(p.lat,p.lon,18))})}
 
 /* ---------- 点の詳細 ---------- */
-function closeSheet(){$('sheet').hidden=true;plainSheet();sel=selLot=lotV=null;lotI=-1;lay.draw();dock()}
-async function showPoint(p){sel=p;selLot=lotV=null;lotI=-1;const r=recs.get(p.id)||{id:p.id,st:'none',memo:''},ls=links.filter(l=>l.id===p.id),ph=await P(S('photos').index('id').getAll(p.id)),kn=near(p,5,x=>x.id!==p.id&&x.zone===p.zone&&stat(x)!=='lost'&&!isDead(x));if(sel!==p)return;
+function closeSheet(){$('sheet').hidden=true;plainSheet();sel=selLot=lotV=mea=null;lotI=-1;lay.draw();dock()}
+async function showPoint(p){mea=null;sel=p;selLot=lotV=null;lotI=-1;const r=recs.get(p.id)||{id:p.id,st:'none',memo:''},ls=links.filter(l=>l.id===p.id),ph=await P(S('photos').index('id').getAll(p.id)),kn=near(p,5,x=>x.id!==p.id&&x.zone===p.zone&&stat(x)!=='lost'&&!isDead(x));if(sel!==p)return;
  const el=$('sheet'),far=pos&&G.delta(pos,p);el.innerHTML=`${GRAB}<div class="head">${pIcon(p,40)}<div><h2>${h(p.name)}</h2><span class="sub">${h(p.kind)}${away(p)?`（${h(away(p))}）`:''}${far?`　<b>${dir(far.b)} ${dist(far.d)}</b>`:''}</span><div class="only-m">${qb(quake(p).k)}</div></div><button id="s-x">閉じる</button></div>
  ${isDead(p)?`<p class="note">この点は「${h(p.dead)}」と記載されています。使用できるか市に確認してください。</p>`:''}${/日本測地系|旧/.test(p.dat)?'<p class="note">旧測地系の座標の可能性があります。位置が約400mずれることがあります。</p>':''}
  ${/^(補助点|節点)$/.test(p.kind)?'<p class="note">'+p.kind+'の座標は、公共測量の成果に含まれない参考値です。</p>':''}
  <div class="btns top"><button class="pri" id="s-go">この点を探す</button><button id="s-pdf">${ls.length?`点の記・成果表（${ls.length}）`:'点の記を紐づける'}</button>${canSim()?`<button id="s-pick">${pick.has(p.id)?'選択から外す':'選択に加える'}</button>`:''}</div>
+ <div class="btns"><button id="s-me">ほかの点との距離を測る</button></div>
  <dl class="kv"><dt>X座標${p.X0!=null?'（国が補正済み）':quake(p).k==='need'?'（補正前）':''}</dt><dd>${f3(p.X)}<button class="cp" data-cp="${c3(p.X)}" aria-label="X座標をコピー">コピー</button></dd><dt>Y座標${p.X0!=null?'（国が補正済み）':quake(p).k==='need'?'（補正前）':''}</dt><dd>${f3(p.Y)}<button class="cp" data-cp="${c3(p.Y)}" aria-label="Y座標をコピー">コピー</button></dd>${p.X0!=null?`<dt>X座標（補正前）</dt><dd>${f3(p.X0)}</dd><dt>Y座標（補正前）</dt><dd>${f3(p.Y0)}</dd>`:''}<dt>標高</dt><dd>${(z=>z.z==null?'—':f3(z.z)+`<span class="sub">　${ZT[z.st]}${z.own?'・手入力':''}</span>`+(z.dz!=null?`<br>${f3(z.z24)}<span class="sub">　測地成果2024に補正（${cm(z.dz)}）</span>`:''))(zOf(p))}</dd><dt>座標系</dt><dd>${p.zone}系${p.dat?'・'+h(p.dat):''}</dd>${p.addr?`<dt>所在地</dt><dd>${h(p.addr)}</dd>`:''}${p.mat?`<dt>材質</dt><dd>${h(p.mat)}</dd>`:''}${p.chk?`<dt>数値の確認</dt><dd>${h(p.chk)}</dd>`:''}${p.day?`<dt>測量日</dt><dd>${h(jd(p.day))}</dd>`:''}<dt>出典</dt><dd>${h(p.src)}</dd></dl>
  ${quakeHtml(p)}
  <h3>標高</h3><div class="zed"><input id="s-z" inputmode="decimal" placeholder="${p.z!=null?f3(p.z):'成果表を見て入力'}" value="${r.z??''}" aria-label="標高"><select id="s-zs" aria-label="標高の成果"><option value="">標高の成果：自動で判定</option>${['old','2011','2024'].map(k=>`<option value="${k}">${ZT[k]}</option>`).join('')}</select></div><p class="sub">測地成果2024への補正は、成果表に「平成26年4月1日付 標高改定対応済・確認済」とある点だけに使えます。</p>
  <h3 id="s-st">現況</h3><div class="seg">${Object.entries(ST).map(([k,v])=>`<button data-s="${k}" class="${r.st===k?'on':''}">${v[0]}</button>`).join('')}</div>${r.t?`<span class="sub">記録：${new Date(r.t).toLocaleString('ja-JP')}</span>`:''}
  <label for="s-memo">メモ</label><textarea id="s-memo" rows="2" placeholder="例：舗装の下、鋲の頭に傷あり">${h(r.memo)}</textarea>
  <h3>写真</h3><div class="pics">${ph.map(x=>`<div><img alt="現況写真"><button data-d="${x.k}">削除</button></div>`).join('')}</div><div class="file"><span>写真を追加</span><input id="s-cam" type="file" accept="image/*" aria-label="写真を追加"></div>
- ${kn.length?`<h3>近くの点からの距離と方向</h3><p class="sub">登録座標から計算した平面距離です。成果の時期（地震前・後）が違う点どうしは比べないでください。あり の点からテープや方位で追い込めます。</p><table><tr><th>点名</th><th>距離</th><th>方向角</th></tr>${kn.map(([k])=>{const dx=p.X-k.X,dy=p.Y-k.Y;return`<tr><td>${h(k.name)}${stat(k)==='ok'?'（あり）':''}</td><td>${Math.hypot(dx,dy).toFixed(3)} m</td><td>${dms((Math.atan2(dy,dx)/G.R+360)%360)}</td></tr>`}).join('')}</table>`:''}
+ ${kn.length?`<h3>近くの点からの距離と方向</h3><p class="sub">座標から計算した平面距離です。行を押すと、TSの実測と比べる距離などが出ます。※は補正の状態が違う点です。</p><table class="kt"><tr><th>点名</th><th>距離</th><th>方向角</th></tr>${kn.map(([k])=>{const q=pairOf(k,p);return`<tr data-m="${h(k.id)}"><td>${h(k.name)}${stat(k)==='ok'?'（あり）':''}</td><td>${q.mix?'※':''}${q.d.toFixed(3)} m</td><td>${dms(q.br)}</td></tr>`}).join('')}</table>`:''}
  <h3>GPSの補正</h3><p class="sub">見つけたこの点の真上に立って押すと、今のGPSのずれを測り、次の点を探すときの位置に反映します。</p><button id="s-cal">この点の真上で補正する</button>`;
- showSheet('p:'+p.id);lay.draw();$('s-x').onclick=closeSheet;$('s-go').onclick=()=>seek(p);$('s-cal').onclick=()=>calibrate(p);$('s-pdf').onclick=()=>pdfFor(p);if($('s-pick'))$('s-pick').onclick=()=>pickToggle(p);el.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copy(b.dataset.cp,`${b.dataset.cp} をコピーしました`));
+ showSheet('p:'+p.id);lay.draw();$('s-x').onclick=closeSheet;$('s-go').onclick=()=>seek(p);$('s-cal').onclick=()=>calibrate(p);$('s-me').onclick=()=>meaStart(p);el.querySelectorAll('[data-m]').forEach(t=>t.onclick=()=>{const k=byId.get(t.dataset.m);closeSheet();mea={a:k,b:p};meaShow();peek(false)});$('s-pdf').onclick=()=>pdfFor(p);if($('s-pick'))$('s-pick').onclick=()=>pickToggle(p);el.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>copy(b.dataset.cp,`${b.dataset.cp} をコピーしました`));
  const save=async o=>{const n={...(recs.get(p.id)||{id:p.id,st:'none',memo:''}),...o,name:p.name,t:Date.now()};recs.set(p.id,n);await put('recs',n);lay.draw();now()};
  el.querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{await save({st:b.dataset.s});el.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b));toast(`${p.name} を「${ST[b.dataset.s][0]}」で記録しました`)});
  $('s-era').value=recs.get(p.id)?.era||'';$('s-era').onchange=async e=>{await save({era:e.target.value});showPoint(p)};
@@ -295,7 +298,7 @@ function lotPick(i,o={}){if(!lotV||!lotV[i])return;const f=selLot,n0=lotI;lotI=i
  $('lt-go').textContent=`点${i+1}を探す`;if(o.full!=null)lotFull=o.full;else if(!figHit.some(h=>h.i===i))lotFull=false;lotFig();lay.draw();
  if(o.row&&tr&&!el.classList.contains('peek')){const b=$('lt-f').getBoundingClientRect().bottom,t=tr.getBoundingClientRect(),e=el.getBoundingClientRect();if(t.top<b||t.bottom>e.bottom)el.scrollTop+=t.top-b-8}
  if(el.classList.contains('peek'))peek(true)}
-function showLot(f,also=[]){if(!f)return;const same=selLot?.i===f.i&&lotI>=0?lotI:-1;sel=null;selLot=f;lotI=-1;lotFull=true;const v=lotV=[];f.rs.forEach((p,k)=>{for(let i=0;i<p.length-2;i+=2){const q=G.toXY(p[i+1],p[i],set.zone);const e=G.toXY(p[i+3],p[i+2],set.zone);v.push({lat:p[i+1],lon:p[i],X:q.X,Y:q.Y,L:Math.hypot(e.X-q.X,e.Y-q.Y),ring:k})}});
+function showLot(f,also=[]){if(!f)return;const same=selLot?.i===f.i&&lotI>=0?lotI:-1;sel=null;selLot=f;mea=null;lotI=-1;lotFull=true;const v=lotV=[];f.rs.forEach((p,k)=>{for(let i=0;i<p.length-2;i+=2){const q=G.toXY(p[i+1],p[i],set.zone);const e=G.toXY(p[i+3],p[i+2],set.zone);v.push({lat:p[i+1],lon:p[i],X:q.X,Y:q.Y,L:Math.hypot(e.X-q.X,e.Y-q.Y),ring:k})}});
  const el=$('sheet');el.innerHTML=`${GRAB}<div class="head"><div>${tag(f.y)}<h2>${h(f.t||(f.y==='house'?'番号なし':'地番なし'))}</h2><span class="sub">${h(f.a)}</span></div><button id="s-x">閉じる</button></div>
  <div class="btns top"><button class="pri" id="lt-go">点を選んで探す</button>${also.length>1?also.map((x,i)=>`<button data-w="${i}" ${x===f?'disabled':''}>${LY[x.y].n} ${h(x.t)}</button>`).join(''):''}</div>
  <dl class="kv">${f.y==='moj'?`<dt>精度区分</dt><dd>${h(f.p||'記載なし')}</dd><dt>座標値種別</dt><dd>${h(f.c||'記載なし')}</dd>`:''}<dt>出典</dt><dd>${h(f.src)}</dd>${f.s?`<dt>測地系判別</dt><dd>${h(f.s)}</dd>`:''}${f.m?`<dt>地図名</dt><dd>${h(f.m)}</dd>`:''}</dl>
@@ -306,6 +309,67 @@ function showLot(f,also=[]){if(!f)return;const same=selLot?.i===f.i&&lotI>=0?lot
  $('lt-c').onclick=e=>{const b=$('lt-c').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let m=null,d=30;for(const h of figHit){const k=Math.min(Math.hypot(h.x-x,h.y-y),Math.hypot(h.px-x,h.py-y));if(k<d){d=k;m=h}}if(m)lotPick(m.i,{row:1,full:lotFull})};
  $('lt-go').onclick=()=>{if(lotI>=0)return seek(sel);peek(false);const e=$('sheet');e.scrollTop=$('lt-f').offsetTop-(phone.matches?e.querySelector('.head').offsetHeight+100:60);toast('図の番号か、一覧の行を押して選んでください')};
  lotFig();if(same>=0)lotPick(same)}
+
+/* ---------- 点間距離 ---------- */
+// 平面直角座標の距離Sと、TSで測る水平距離の関係： S = 水平距離 × R/(R+標高+ジオイド高) × 縮尺係数
+const RE=6370000,M0=.9999,GEOID=33;
+const scaleOf=(y1,y2)=>M0*(1+(y1*y1+y1*y2+y2*y2)/(6*RE*RE*M0*M0));
+// 標高が分からない点は、近くの標高のある点を借りる（距離の換算にだけ使う。10mの違いで100mあたり0.2mm）
+function roughZ(p){const z=zOf(p).z;if(z!=null)return{z,own:1};let b=null,d=1/0;for(const q of pts){if(q.z==null||q.zone!==p.zone)continue;const k=Math.hypot(q.X-p.X,q.Y-p.Y);if(k<d){d=k;b=q}}return b&&d<5000?{z:b.z}:{z:0,none:1}}
+function pairOf(a,b){let A=xyOf(a,true),B=xyOf(b,true);const good=v=>v.s!=='raw'&&v.s!=='chk';let mix='';if(!(good(A)&&good(B))){const ra=xyOf(a,false),rb=xyOf(b,false);if(A.s==='raw'&&B.s==='raw'||ra.s==='raw'&&rb.s==='raw'){A=ra;B=rb}else mix='補正の状態が違うか、確認できない点が入っています。数cmのずれが混ざる可能性があります'}
+ const dX=B.X-A.X,dY=B.Y-A.Y,d=Math.hypot(dX,dY),m=scaleOf(A.Y,B.Y),za=roughZ(a),zb=roughZ(b),H=(za.z+zb.z)/2,g=d/m*(1+(H+GEOID)/RE),br=(Math.atan2(dY,dX)/G.R+360)%360,ga=zOf(a),gb=zOf(b),dz=ga.z!=null&&gb.z!=null&&ga.st===gb.st?gb.z-ga.z:null;
+ return{A,B,dX,dY,d,m,H,Hx:za.none||zb.none?2:za.own&&zb.own?0:1,g,br,bk:(br+180)%360,dz,mix}}
+const XS={fix:'アプリで補正した座標',ok:'補正済みの座標',raw:'補正前の座標',chk:'要確認の座標','':'登録座標'};
+let mea=null;
+function meaStart(p){closeSheet();mea={a:p,b:null};view('map');meaShow()}
+function meaTo(p){if(!mea)return;if(p.id===mea.a.id)return toast('起点と同じ点です。別の点を押してください');if(p.zone!==mea.a.zone)return toast('座標系が違う点どうしの距離は計算できません');mea.b=p;meaShow()}
+function meaShow(){const{a,b}=mea,el=$('sheet'),q=b&&pairOf(a,b),nm=p=>h(p.name)+(away(p)?`（${h(away(p))}）`:'');
+ el.innerHTML=`${GRAB}<div class="head"><div><span class="sub">${nm(a)} → ${b?nm(b):'？'}</span><h2>${q?q.d.toFixed(3)+' m':'相手の点を選んでください'}</h2>${q?`<span class="sub">方向角 ${dms(q.br)}</span>`:''}</div><button id="s-x">終わる</button></div>
+ <div class="btns top">${b?'<button id="me-n">この点を起点にする</button><button id="me-c">コピー</button>':'<p class="sub" style="margin:0">地図の基準点を押すか、上の検索で点名を探して選びます。</p>'}</div>
+ ${q?`${q.mix?`<p class="note">${q.mix}。</p>`:''}<h3>TSで測った値と比べるとき</h3><div class="fixed"><b>水平距離の目安　${q.g.toFixed(3)} m</b><p class="sub">座標上の距離から、縮尺係数と標高の分を戻した値です。TSの水平距離（気象補正・定数補正の後）と比べてください。</p></div>
+ <dl class="kv"><dt>平面距離（座標から）</dt><dd>${q.d.toFixed(3)} m</dd><dt>縮尺係数</dt><dd>${q.m.toFixed(6)}</dd><dt>使った標高</dt><dd>${q.H.toFixed(0)} m<span class="sub">　${['2点の平均','近くの点の標高で代用','標高が不明なため0m'][q.Hx]}</span></dd><dt>ΔX</dt><dd>${q.dX.toFixed(3)} m</dd><dt>ΔY</dt><dd>${q.dY.toFixed(3)} m</dd><dt>方向角（行き）</dt><dd>${dms(q.br)}</dd><dt>方向角（帰り）</dt><dd>${dms(q.bk)}</dd>${q.dz!=null?`<dt>高低差</dt><dd>${q.dz>=0?'+':'−'}${Math.abs(q.dz).toFixed(3)} m</dd>`:''}<dt>${nm(a)}</dt><dd>${XS[q.A.s]}</dd><dt>${nm(b)}</dt><dd>${XS[q.B.s]}</dd></dl>`:''}`;
+ showSheet('m');peek(!b||el.classList.contains('peek'));lay.draw();$('s-x').onclick=closeSheet;if(b){$('me-n').onclick=()=>{mea={a:b,b:null};meaShow()};$('me-c').onclick=()=>copy([`${a.name} → ${b.name}`,`平面距離 ${q.d.toFixed(3)} m`,`TS水平距離の目安 ${q.g.toFixed(3)} m`,`方向角 ${dms(q.br)}`,`座標 ${XS[q.A.s]}／${XS[q.B.s]}`].join('\r\n'),'点間距離をコピーしました')}}
+function meaDraw(c,X,Y,s){if(!mea?.b){if(mea){const x=X(mea.a.lon),y=Y(mea.a.lat);c.beginPath();c.arc(x,y,19,0,7);c.strokeStyle='#0a7a35';c.lineWidth=4;c.stroke()}return}const P=[mea.a,mea.b].map(p=>[X(p.lon),Y(p.lat)]),[a,b]=P;for(const[w,k]of[[7,'#fff'],[3.5,'#0a7a35']]){c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=k;c.lineWidth=w;c.stroke()}for(const q of P){c.beginPath();c.arc(q[0],q[1],19,0,7);c.strokeStyle='#0a7a35';c.lineWidth=4;c.stroke()}
+ const t=pairOf(mea.a,mea.b).d.toFixed(3)+' m';c.font='800 15px sans-serif';const w=c.measureText(t).width+16,x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;c.fillStyle='#0a7a35';c.beginPath();c.roundRect?c.roundRect(x-w/2,y-13,w,26,8):c.rect(x-w/2,y-13,w,26);c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+.5);c.textAlign='left'}
+// 選んだ点どうしの総当たり（パソコン）
+function pairsOut(a){if(a.length<2)return toast('2点以上選んでください');if(a.length>60)return toast('一度に出せるのは60点までです');const q=v=>`"${String(v??'').replace(/"/g,'""')}"`,R=[['点名1','点名2','平面距離(m)','TS水平距離の目安(m)','縮尺係数','使った標高(m)','方向角','ΔX(m)','ΔY(m)','点1の座標','点2の座標','注意']];
+ for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){if(a[i].zone!==a[j].zone)continue;const k=pairOf(a[i],a[j]);R.push([a[i].name,a[j].name,k.d.toFixed(3),k.g.toFixed(3),k.m.toFixed(6),k.H.toFixed(0),dms(k.br),k.dX.toFixed(3),k.dY.toFixed(3),XS[k.A.s],XS[k.B.s],k.mix])}
+ if(R.length===2){closeSheet();mea={a:a[0],b:a[1]};meaShow();return}out('点間距離.csv','\uFEFF'+R.map(r=>r.map(q).join(',')).join('\r\n')+'\r\n','text/csv');toast(`${a.length}点、${R.length-1}組の点間距離を書き出しました`)}
+
+/* ---------- 気象（TSの距離の補正用） ---------- */
+// 式は公共測量 作業規程の準則 付録6 計算式集による
+const AMO='https://www.jma.go.jp/bosai/amedas/';let wx=null,wxSt=null;
+const pAt=(p0,H,t)=>p0*10**(-H/(67.58*(273.15+t)));
+const ngOf=l=>(287.6155+4.8866/l**2+.068/l**4)*1e-6;
+const refr=(t,P,l)=>273.15/1013.25*ngOf(l)*P/(273.15+t)-.6e-6;
+const wxPpm=(t,P,o)=>(refr(o.t,o.p,o.l)-refr(t,P,o.l))*1e6;
+const wxStd=()=>({t:15,p:1013.25,l:.66,...set.wx});
+async function wxGet(url,ms=12000){const c=new AbortController,k=setTimeout(()=>c.abort(),ms);try{const f=await fetch(url,{signal:c.signal,cache:'no-store'});if(!f.ok)throw Error(f.status);return f}finally{clearTimeout(k)}}
+async function wxLoad(){const c=map.getCenter(),at=pos&&!sim?{lat:pos.lat,lon:pos.lon,n:'現在地'}:{lat:pos?.lat??c.lat,lon:pos?.lon??c.lng,n:pos?'試し用の現在地':'地図の中心'};
+ const T=(await(await wxGet(AMO+'data/latest_time.txt')).text()).trim(),key=T.replace(/\D/g,'').slice(0,14);const[tb,ob]=await Promise.all([wxSt||wxGet(AMO+'const/amedastable.json').then(r=>r.json()),wxGet(`${AMO}data/map/${key}.json`).then(r=>r.json())]);wxSt=tb;
+ let H=null,Hs='';try{const e=await(await wxGet(`https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php?lon=${at.lon.toFixed(6)}&lat=${at.lat.toFixed(6)}&outtype=JSON`,8000)).json();if(isFinite(e.elevation)&&e.elevation!=='-----'){H=+e.elevation;Hs='国土地理院の標高データ'}}catch{}
+ if(H==null){const n=pts.filter(p=>p.z!=null).map(p=>[p,G.delta(at,p).d]).sort((a,b)=>a[1]-b[1])[0];if(n&&n[1]<5000){H=n[0].z;Hs=`近くの点 ${n[0].name} の標高`}else{H=0;Hs='標高が分からないため0m'}}
+ const S=Object.entries(ob).map(([k,o])=>{const s=tb[k];if(!s)return null;const q={n:s.kjName,H:s.alt,lat:s.lat[0]+s.lat[1]/60,lon:s.lon[0]+s.lon[1]/60,o};q.d=G.delta(at,q).d;return q}).filter(Boolean).sort((a,b)=>a.d-b.d),ok=(q,k)=>Array.isArray(q.o[k])&&q.o[k][0]!=null&&!q.o[k][1];
+ const a=S.find(q=>ok(q,'temp')),u=S.find(q=>ok(q,'humidity')),P=S.filter(q=>ok(q,'normalPressure')&&q.d<15e4).slice(0,3);if(!a||a.d>1e5)throw Error('近くに気温の観測所がありません');
+ const t=a.o.temp[0]+.005*(a.H-H);let p0=null;if(P.length){let w=0,v=0;for(const q of P){const k=1/Math.max(q.d,1000)**2;w+=k;v+=k*q.o.normalPressure[0]}p0=v/w}
+ return wx={T,at,H,Hs,t:Math.round(t*10)/10,ts:a,p:p0==null?null:Math.round(pAt(p0,H,t)*10)/10,p0,ps:P,u:u?u.o.humidity[0]:null,us:u,mt:null,mp:null}}
+const hm=T=>new Date(T).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+function wxShow(st){plainSheet();closeSheet();const el=$('sheet'),w=wx,o=wxStd(),t=w?.mt??w?.t??null,P=w?.mp??w?.p??null,ppm=t!=null&&P!=null?wxPpm(t,P,o):null,old=w?.T?(Date.now()-new Date(w.T))/6e4:0;
+ el.innerHTML=`<div class="head"><div><h2>気象（TSの補正用）</h2><span class="sub">${st==='load'?'気象庁の観測値を取り込んでいます…':w?.T?`${hm(w.T)} の観測から計算　${w.at.n}・標高 ${w.H.toFixed(0)} m`:'観測値がまだありません'}</span></div><button id="s-x">閉じる</button></div>
+ ${st&&st!=='load'?`<p class="note">${h(st)}</p>`:''}${old>90?`<p class="note">${Math.floor(old/60)}時間前の観測値です。電波のある所で更新するか、実測値を入れてください。</p>`:''}
+ <div class="wx"><label>気温（℃）<input id="wx-t" type="number" step="0.1" inputmode="decimal" value="${t??''}"></label><label>気圧（hPa）<input id="wx-p" type="number" step="0.1" inputmode="decimal" value="${P??''}"></label><div>湿度<b>${w?.u!=null?w.u+'%':'—'}</b></div></div>
+ <p class="sub">TSにはこの気温と気圧を入れます。温度計や気圧計があれば、測った値に書きかえてください。気圧は、標高の分を引いた<b>現地の気圧</b>です。</p>
+ <div class="fixed"><b id="wx-r"></b><p class="sub" id="wx-n"></p></div>
+ <div class="btns"><button class="pri" id="wx-g">${w?'最新に更新':'観測値を取り込む'}</button><button id="wx-c">コピー</button></div>
+ <h3>TSの標準の条件</h3><p class="sub">機種で違います。取扱説明書の値に合わせると、上の補正量が合います。TSに気温と気圧を入れて使うだけなら、変えなくてかまいません。</p><div class="wx"><label>気温（℃）<input id="wx-t0" type="number" step="0.1" value="${o.t}"></label><label>気圧（hPa）<input id="wx-p0" type="number" step="0.01" value="${o.p}"></label><label>波長（μm）<input id="wx-l" type="number" step="0.001" value="${o.l}"></label></div>
+ ${w?.T?`<h3>もとの観測値</h3><dl class="kv"><dt>気温</dt><dd>${h(w.ts.n)} ${w.ts.o.temp[0]}℃<span class="sub">　${dist(w.ts.d)}先・標高${w.ts.H}m</span></dd>${w.ps.length?`<dt>海面気圧</dt><dd>${w.p0.toFixed(1)} hPa<span class="sub">　${w.ps.map(q=>`${h(q.n)} ${q.o.normalPressure[0]}`).join('、')}（近いほど重く平均）</span></dd>`:''}${w.us?`<dt>湿度</dt><dd>${h(w.us.n)} ${w.u}%</dd>`:''}<dt>標高</dt><dd>${w.H.toFixed(1)} m<span class="sub">　${h(w.Hs)}</span></dd></dl>`:''}
+ <p class="sub">出典：気象庁ホームページ（アメダス）、国土地理院（標高）の値を加工。標高を調べるため、現在地の緯度・経度を国土地理院へ送ります。観測所と現場では気温が違うことがあります。気温と気圧の実測が決められている測量では、必ず器械のそばで測った値を使ってください。</p>`;
+ el.hidden=false;el.scrollTop=0;$('s-x').onclick=closeSheet;
+ const n=(id,d)=>{const v=parseFloat($(id).value);return isFinite(v)?v:d},calc=()=>{const t=n('wx-t',null),P=n('wx-p',null),o=wxStd();if(t==null||P==null||t<-40||t>55||P<600||P>1080){$('wx-r').textContent='気温と気圧を入れると、補正量が出ます';$('wx-n').textContent='';return null}const k=wxPpm(t,P,o);$('wx-r').textContent=`補正量の目安　${k>=0?'+':'−'}${Math.abs(k).toFixed(1)} ppm`;$('wx-n').textContent=`標準の条件（${o.t}℃・${o.p} hPa）のまま測ると、100mで ${Math.abs(k/10).toFixed(1)} mm ${k>=0?'短く':'長く'}出ます。TSに気温と気圧を入れてあれば、この補正を重ねてかけないでください。`;return k};
+ const man=()=>{const t=n('wx-t',null),P=n('wx-p',null);wx??={T:null,mt:null,mp:null,ps:[]};wx.mt=t===wx.t?null:t;wx.mp=P===wx.p?null:P;calc()};$('wx-t').oninput=$('wx-p').oninput=man;
+ for(const i of['wx-t0','wx-p0','wx-l'])$(i).onchange=()=>{const l=n('wx-l',.66);set.wx={t:n('wx-t0',15),p:n('wx-p0',1013.25),l:l>.3&&l<2?l:.66};put('meta',set);calc()};
+ $('wx-g').onclick=wxOpen;$('wx-c').onclick=()=>{const t=n('wx-t',null),P=n('wx-p',null);if(t==null||P==null)return toast('気温と気圧がまだありません');const M=wx?.mt!=null||wx?.mp!=null||!wx?.T;copy([`日時 ${new Date().toLocaleString('ja-JP')}`,`気温 ${t} ℃`,`気圧 ${P} hPa`,...(wx?.u!=null?[`湿度 ${wx.u} %`]:[]),M?'値 手入力を含む':`値 気象庁アメダス ${hm(wx.T)} から計算（気温 ${wx.ts.n}、気圧 ${wx.ps.map(q=>q.n).join('・')}、標高 ${wx.H.toFixed(0)} m）`].join('\r\n'),'気象の値をコピーしました')};calc()}
+async function wxOpen(){wxShow('load');const el=$('wx-g');try{await wxLoad();if($('wx-g')===el)wxShow()}catch(e){if($('wx-g')===el)wxShow(navigator.onLine===false?'圏外のため、観測値を取り込めません。温度計・気圧計の値を入れてください。':`観測値を取り込めませんでした（${e.name==='AbortError'?'時間切れ':e.message}）。少し待って更新するか、実測値を入れてください。`)}}
 
 /* ---------- 探索画面 ---------- */
 let tgt=null,up=true,wake=null;
@@ -497,10 +561,10 @@ function pickBar(){const el=$('pickbar'),a=picked(),o=px();el.hidden=!canSim()||
  el.innerHTML=`<div class="pk-h"><b>${a.length}点を選択中</b><button class="link" id="pk-x">${a.length?'すべて解除':''}</button><button class="link" id="pk-e">閉じる</button></div>${a.length?`<div class="pk-n">${a.slice(0,30).map(p=>`<button data-u="${h(p.id)}" title="選択から外す">${h(p.name)} ×</button>`).join('')}${a.length>30?`<span>ほか${a.length-30}点</span>`:''}</div>
  <div class="pk-m" role="group" aria-label="書き出す座標"><button data-f="0" aria-pressed="${!o.fix}">成果表のまま</button><button data-f="1" aria-pressed="${o.fix}">熊本地震の補正後</button></div>
  <label class="ck"><input type="checkbox" id="pk-k" ${o.mark?'checked':''}>点名に印を付ける　<small>(補)アプリで補正 (済)補正済みの成果 (未)補正前</small></label>${pars.H?`<label class="ck"><input type="checkbox" id="pk-z" ${o.h?'checked':''}>標高を測地成果2024にする</label>`:''}
- ${m.length?`<p class="note">${m.map(h).join('。<br>')}。</p>`:''}<div class="pk-b"><button class="pri" id="pk-s">SIMAで書き出す</button><button data-c="x">X座標をコピー</button><button data-c="y">Y座標をコピー</button><button data-c="nxy">点名・X・Y</button><button data-c="yx">「Y,X」の順</button><button id="pk-r">補正の計算書（CSV）を書き出す</button><button id="pk-p">点の記・成果表を印刷</button><button id="pk-l">iPhone用の軽い点の記を作る</button></div>`:'<p class="sub">地図の基準点をクリックすると選べます。もう一度クリックすると外れます。Shiftキーを押しながらドラッグすると、囲んだ点をまとめて選べます。</p>'}`;
+ ${m.length?`<p class="note">${m.map(h).join('。<br>')}。</p>`:''}<div class="pk-b"><button class="pri" id="pk-s">SIMAで書き出す</button><button data-c="x">X座標をコピー</button><button data-c="y">Y座標をコピー</button><button data-c="nxy">点名・X・Y</button><button data-c="yx">「Y,X」の順</button><button id="pk-r">補正の計算書（CSV）を書き出す</button><button id="pk-d">点間距離を出す${a.length>2?`（${a.length*(a.length-1)/2}組のCSV）`:''}</button><button id="pk-p">点の記・成果表を印刷</button><button id="pk-l">iPhone用の軽い点の記を作る</button></div>`:'<p class="sub">地図の基準点をクリックすると選べます。もう一度クリックすると外れます。Shiftキーを押しながらドラッグすると、囲んだ点をまとめて選べます。</p>'}`;
  $('pk-x').onclick=()=>{pick.clear();pickSync()};$('pk-e').onclick=()=>{picking=false;pick.clear();pickSync()};el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{pick.delete(b.dataset.u);pickSync()});if(!a.length)return;
  const sv=n=>{set.px={...px(),...n};put('meta',set);pickBar()};el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=b.dataset.f==='1';if(f&&!pars[2016])toast('先に「データ」で補正パラメータ kumamoto2016_BL.par を読み込んでください',6000);sv({fix:f})});$('pk-k').onchange=e=>sv({mark:e.target.checked});if($('pk-z'))$('pk-z').onchange=e=>sv({h:e.target.checked});
- $('pk-s').onclick=()=>simaOut(a,o);$('pk-r').onclick=()=>calcOut(a,o);$('pk-l').onclick=()=>litePage(a);$('pk-p').onclick=()=>printPicked(a);const w=()=>a.some(p=>xyOf(p,o.fix).s==='fix')?'（熊本地震の補正後）':'';
+ $('pk-s').onclick=()=>simaOut(a,o);$('pk-r').onclick=()=>calcOut(a,o);$('pk-l').onclick=()=>litePage(a);$('pk-p').onclick=()=>printPicked(a);$('pk-d').onclick=()=>pairsOut(a);const w=()=>a.some(p=>xyOf(p,o.fix).s==='fix')?'（熊本地震の補正後）':'';
  const F={x:[q=>q.X,'X座標'],y:[q=>q.Y,'Y座標'],nxy:[q=>[q.n,q.X,q.Y].join('\t'),'点名・X・Y'],yx:[q=>q.Y+','+q.X,'「Y,X」']};el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const[f,n]=F[b.dataset.c];copy(a.map(p=>f(cad(p,o))).join('\r\n'),`${a.length}点の${n}${w()}をコピーしました`)})}
 function pickSync(){pickBar();lay.draw();document.querySelectorAll('[data-k]').forEach(c=>{c.checked=pick.has(c.dataset.k)});const b=$('s-pick');if(b&&sel)b.textContent=pick.has(sel.id)?'選択から外す':'選択に加える'}
 const pickToggle=p=>{pick.has(p.id)?pick.delete(p.id):pick.add(p.id);pickSync()};
