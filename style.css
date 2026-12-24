@@ -9,7 +9,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .view{position:absolute;inset:0 0 var(--nav);display:none}.view.on{display:block}
 .page{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(16px + var(--st)) 16px 32px}.page h1{font-size:24px;margin:0 0 12px}.page h2{font-size:18px;margin:28px 0 6px}
 #map{position:absolute;inset:0;background:#e6eaf0;z-index:0}.leaflet-control-attribution{font-size:10px!important}
-#nav{position:fixed;inset:auto 0 0;height:var(--nav);padding-bottom:var(--sb);background:var(--navy);display:grid;grid-template-columns:repeat(4,1fr);z-index:20}
+#nav{position:fixed;inset:auto 0 0;height:var(--nav);padding-bottom:var(--sb);background:var(--navy);display:grid;grid-template-columns:repeat(5,1fr);z-index:20}
 #nav button{background:none;border:0;border-radius:0;color:#b9c6de;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px}#nav button.on{color:#fff;box-shadow:inset 0 3px #ff5a70}
 #find{position:absolute;top:calc(10px + var(--st));left:10px;right:10px;z-index:5}#find input{box-shadow:0 2px 8px #0f1a2e40;border:0;height:46px}
 #hits{background:#fff;border-radius:8px;margin-top:4px;max-height:45vh;overflow:auto;box-shadow:0 2px 8px #0f1a2e40}
@@ -63,13 +63,13 @@ body.picking #map{cursor:crosshair}.pk-box{position:absolute;z-index:900;border:
 /* スマホ：地図を広く。上は検索と「表示」だけ、下は1段の小さなパネル */
 @media(max-width:799px),(max-height:500px){
  :root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
- #lays,#bases,#tools #b-base,#tools #b-leg,#tools #b-wx{display:none}
+ #lays,#bases,#tools #b-base,#tools #b-leg{display:none}
  #find{left:calc(10px + var(--sl));right:calc(84px + var(--sr));width:auto;top:calc(8px + var(--st))}#find input{height:44px}
  #hits{width:calc(100vw - 20px - var(--sl) - var(--sr));max-height:50vh}
  #b-disp{display:block;position:absolute;right:calc(10px + var(--sr));top:calc(8px + var(--st));width:66px;height:44px;padding:0;z-index:6;border:0;box-shadow:0 2px 8px #0f1a2e40}#b-disp[aria-expanded=true]{background:var(--navy);color:#fff}
  #disp:not([hidden]){display:block;position:absolute;right:calc(10px + var(--sr));top:calc(58px + var(--st));width:264px;max-height:calc(100% - 70px - var(--st));overflow:auto;background:#fff;border-radius:12px;box-shadow:0 4px 18px #0f1a2e59;padding:12px;z-index:6}
  #disp h3{font-size:13px;color:var(--sub);margin:0 0 6px}#disp h3:not(:first-child){margin-top:14px}#disp button{width:100%}#disp [data-y]{display:flex;align-items:center;gap:10px;text-align:left;margin-bottom:6px}#disp [data-y] svg{width:26px;height:8px;flex:none}#disp [data-y]::after{content:"表示中";margin-left:auto;font-size:12px;color:var(--ok)}#disp [data-y][aria-pressed=false]::after{content:"非表示";color:var(--sub)}#disp [data-y][aria-pressed=false]{background:var(--bg);color:var(--sub)}
- #disp .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}#disp .two button{padding:6px 2px;font-size:14px}#disp .two [aria-pressed=true]{background:var(--navy);color:#fff}#dp-w{margin-top:14px}#dp-l{margin-top:6px}
+ #disp .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}#disp .two button{padding:6px 2px;font-size:14px}#disp .two [aria-pressed=true]{background:var(--navy);color:#fff}#dp-l{margin-top:14px}
  #tools{top:auto;right:calc(10px + var(--sr));bottom:calc(var(--dock,70px) + 10px)}#b-here{align-content:center;gap:0}#b-acc{display:block;font-size:11px;line-height:1.1;color:var(--sub);font-variant-numeric:tabular-nums}#b-acc:empty{display:none}
  #fixchip{top:calc(60px + var(--st));left:calc(10px + var(--sl))}
  .leaflet-top{top:auto;bottom:calc(var(--dock,70px) + 2px)}.leaflet-top .leaflet-control{margin:0}
@@ -109,4 +109,11 @@ body.picking #map{cursor:crosshair}.pk-box{position:absolute;z-index:900;border:
 @media(max-width:799px),(max-height:500px){#lt-f{top:var(--lh,96px)}}@media(max-height:500px){#lt-c{height:130px}}
 .wx{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 8px;align-items:end}.wx label,.wx div{font-size:13px;font-weight:600;color:var(--sub);margin:0;min-width:0}.wx input{width:100%;box-sizing:border-box;font-size:19px;font-weight:700;padding:8px;margin-top:4px}.wx b{display:block;font-size:19px;color:var(--navy);padding:9px 2px}
 .kt tr[data-m]{cursor:pointer}.pk-b #pk-d{grid-column:1/-1}
-#tools #b-wx{font-size:12px;padding:0}
+.tabs{position:sticky;top:var(--st);z-index:3;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#dfe6f0;border-radius:12px;padding:4px;margin-bottom:14px}.tabs button{border:0;background:none;min-height:46px;padding:4px;font-size:16px;font-weight:700;color:#3a4a66}.tabs [aria-selected=true]{background:#fff;color:var(--navy);box-shadow:0 1px 4px #0f1a2e33}
+.here .hr{display:flex;gap:12px;justify-content:space-between}.here small{color:var(--sub);font-size:12px;font-weight:600}.here .hr b{display:block;font-size:19px;line-height:1.35;overflow-wrap:anywhere}.here .ac{flex:none;text-align:right}.here p{margin:6px 0 0}
+.seg.s3{grid-template-columns:repeat(3,1fr)}.seg.s3 button{min-height:46px}.nr{display:flex;align-items:center;border-bottom:1px solid var(--line)}.nr .row{border-bottom:0;flex:1;min-width:0}.nr .go{flex:none;margin-right:10px;min-height:48px;padding:6px 14px;background:var(--red,#d5203a);color:#fff;border:0}
+.ab{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-bottom:12px}.ab button{min-height:64px;padding:6px 8px;text-align:left}.ab small{display:block;font-size:12px;color:var(--sub);font-weight:600}.ab b{display:block;font-size:17px;overflow-wrap:anywhere}.ab .on{outline:3px solid #1464f0;outline-offset:-1px}
+.big{background:var(--navy);color:#fff;border-radius:12px;padding:14px 16px}.big b{display:block;font-size:34px;line-height:1.2;font-variant-numeric:tabular-nums}.big .sub{color:#c9d4e8}
+.tsl{display:block;margin-top:10px}.me-ts{width:100%;box-sizing:border-box;font-size:19px;font-weight:700;margin-top:4px}.me-df{margin:8px 0 0}.me-df b{display:inline;font-size:18px}.me-df:empty{display:none}
+.nr.qo .qk{display:none}.nr .row>svg,.nr .row>img{flex:none}
+@media(max-width:350px){.nr .row{padding-inline:8px;gap:8px}.nr .row em{font-size:14px}.nr .go{padding:6px 10px;margin-right:8px}.tabs button{font-size:14px}}
