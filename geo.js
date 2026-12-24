@@ -41,10 +41,12 @@ function zoneOf(s,d){s=String(s??'');const i=ZONE.indexOf(s.trim()[0]);if(s.trim
 function kindOf(fn){const b=nk(fn).toUpperCase();if(/(^|[^A-Z])(S_S|T_S|TT_S)_\d/.test(b))return'節点';if(/(^|[^A-Z])(TH|H)_\d/.test(b))return'補助点';if(/(^|[^A-Z])(TKT|TT|T)_\d/.test(b))return'多角点';if(/(^|[^A-Z])(TKS|S)_\d/.test(b))return'三角点';return'基準点'}
 function mk(o){const l=toLL(o.X,o.Y,o.zone);return{...o,...l,id:`${o.name}|${o.X.toFixed(3)}|${o.Y.toFixed(3)}`}}
 // 国土地理院「基準点成果等閲覧サービス」のKML。緯度経度（表示用の値）を平面直角座標に直す
-function readKml(t,fn,zone){const out=[],bad=[];let lv=0,L;
+function readKml(t,fn,zone){let L;
  if(/^\s*\{/.test(t))L=(JSON.parse(t).features||[]).filter(f=>f.geometry?.type==='Point').map(f=>({A:Object.fromEntries(Object.entries(f.properties||{}).map(([k,v])=>[nk(k),nk(v)])),nm:f.properties?.name,c:f.geometry.coordinates}));
  else{const d=new DOMParser().parseFromString(t,'text/xml');if(d.querySelector('parsererror'))throw Error('KMLを読めません。書き出し直してください');const tx=(e,n)=>e.getElementsByTagNameNS('*',n)[0]?.textContent||'';
   L=[...d.getElementsByTagNameNS('*','Placemark')].map(e=>{const A={};for(const m of tx(e,'description').matchAll(/<tr>\s*<td>(.*?)<\/td>\s*<td>(.*?)<\/td>\s*<\/tr>/g))A[nk(m[1])]=nk(m[2].replace(/<[^>]*>/g,''));return{A,nm:tx(e,'name'),c:tx(e,'coordinates').trim().split(',')}})}
+ return gsiPts(L,fn,zone)}
+function gsiPts(L,fn,zone){const out=[],bad=[];let lv=0;
  L.forEach(({A,nm:n0,c},i)=>{const lo=num(c[0]),la=num(c[1]),nm=nk(n0||A['点名']).replace(/\s+/g,'');
   if(/水準点/.test(A['種別']||'')){lv++;return}if(!nm||!(la>20&&la<46&&lo>122&&lo<154)){bad.push(`${i+1}番目`);return}
   const q=toXY(la,lo,zone),g=/^[1-4]級/.exec(A['等級']||'')?.[0]||'',ad=A['助言番号']||'',m=/^([HR])(\d+)/.exec(ad),y=m?(m[1]==='H'?1988:2018)+ +m[2]:null,stop=/停止|不良/.test(A['成果状態']||'');
@@ -61,6 +63,8 @@ function readRoad(rows,H,fn,zone){const out=[],bad=[],ix=n=>H.indexOf(n);
  return{pts:out,bad}}
 function readCsv(t,fn,zone,kind){const rows=csv(t),out=[],bad=[];if(!rows.length)return{pts:out,bad};
  const D=rows[0].map(nk);if(D.includes('地点標名称')&&D.includes('緯度(度)'))return readRoad(rows,D,fn,zone);
+ // 閲覧サービスの座標を一覧にしたCSV。KMLと同じ扱いにする（ふつうのCSVとして読むと、ほかの点と重複する）
+ if(D.includes('助言番号')&&D.includes('緯度')&&D.includes('経度')){const g=(r,n)=>r[D.indexOf(n)]??'';return{...gsiPts(rows.slice(1).filter(r=>r.some(x=>x)).map(r=>({A:Object.fromEntries(D.map((h,i)=>[h,nk(r[i]??'')])),nm:g(r,'点名'),c:[g(r,'経度'),g(r,'緯度')]})),fn,zone),gsi:true}}
  const H=rows[0].map(nk),f=(...n)=>{for(const x of n){const i=H.findIndex(h=>x instanceof RegExp?x.test(h):h===x);if(i>=0)return i}return-1};
  let c={name:f('街区点・補助点名称','点名','点名称','名称',/点.*名/,/点番/,/^名/),X:f('X座標','X',/^X/i),Y:f('Y座標','Y',/^Y/i),cX:f('補正後X座標'),cY:f('補正後Y座標'),cz:f('補正後標高'),z:f('標高',/^(Z|H|標高)/i),dead:f('廃点情報'),zone:f('座標系'),dat:f('測地系'),addr:f('所在地'),mat:f('材質区分',/材質|標識/),code:f('基準点コード'),day:f('測量年月日'),kd:f('種別'),era:f('成果の時期'),chk:f('数値の確認'),pf:f('PDF'),ps:f('PDFサイズ')};
  let st=1;if(c.X<0||c.Y<0||c.name<0){const r=rows[0],k=r.findIndex((_,i)=>i>0&&!isNaN(num(r[i]))&&!isNaN(num(r[i+1])));if(k<0)return{pts:out,bad:['見出し行に 点名・X座標・Y座標 が見つかりません']};c=Object.fromEntries(Object.keys(c).map(x=>[x,-1]));c.name=k-1;c.X=k;c.Y=k+1;c.z=k+2;st=0}
