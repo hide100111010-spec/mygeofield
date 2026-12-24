@@ -25,9 +25,10 @@
  <div id="sk-xy"></div><p id="sk-msg"></p>
  <footer><button id="sk-up">向き合わせ</button><button id="sk-avg">平均をとる</button><button id="sk-ok" class="pri">結果を記録</button></footer>
 </section>
-<section id="viewer" class="full" hidden><header><button class="x" id="v-x">閉じる</button><b id="v-name"></b><button class="x" id="v-link">点と紐づけ</button></header><div id="v-box"><canvas id="v-c"></canvas></div><footer><button id="v-p">前へ</button><span id="v-n"></span><button id="v-f">次へ</button><button id="v-o" aria-label="縮小">−</button><button id="v-i" aria-label="拡大">＋</button></footer></section>
+<section id="viewer" class="full" hidden><header><button class="x" id="v-x">閉じる</button><b id="v-name"></b><button class="x" id="v-link">点と紐づけ</button></header><div id="v-box"><canvas id="v-c"></canvas></div><footer><button id="v-p">前へ</button><span id="v-n"></span><button id="v-f">次へ</button><button id="v-o" aria-label="縮小">−</button><button id="v-i" aria-label="拡大">＋</button><button id="v-pr">印刷</button></footer></section>
 <aside id="pickbar" aria-label="選んだ基準点" hidden></aside>
 <button id="sim" hidden>試し用の現在地です（実際の位置ではありません）　×</button>
+<div id="dlg" hidden></div><div id="print" aria-hidden="true"></div>
 <div id="toast" role="status" hidden></div>
 <script src="lib/leaflet.js"></script><script src="lib/pdf.min.js"></script><script src="geo.js"></script><script src="app.js"></script>
 </body></html>

@@ -66,7 +66,7 @@ const pdfHint=new Map;async function hints(){pdfHint.clear();for(const p of awai
 const putPdf=({buf,...m})=>new Promise((o,x)=>{const t=db.transaction(['pdfs','pdfbuf'],'readwrite');t.objectStore('pdfs').put({...m,sz:buf.byteLength});t.objectStore('pdfbuf').put({name:m.name,buf});t.oncomplete=()=>o();t.onerror=t.onabort=()=>x(t.error||Error('保存できませんでした（空き容量を確認してください）'))});
 const putLite=(m,imgs)=>new Promise((o,x)=>{const t=db.transaction(['pdfs','pdfbuf'],'readwrite');t.objectStore('pdfs').put(m);t.objectStore('pdfbuf').put({name:m.name,imgs});t.oncomplete=()=>o();t.onerror=t.onabort=()=>x(t.error||Error('保存できませんでした（空き容量を確認してください）'))});
 // 画像を pdf.js の文書と同じ形で扱えるようにする
-const liteDoc=imgs=>({numPages:imgs.length,destroy(){},async getPage(n){const u=URL.createObjectURL(new Blob([imgs[n-1]],{type:'image/webp'})),im=new Image;im.src=u;try{await im.decode()}finally{URL.revokeObjectURL(u)}return{getViewport:({scale})=>({width:im.width*scale,height:im.height*scale}),render:({canvasContext:c,viewport:v})=>{c.imageSmoothingQuality='high';c.drawImage(im,0,0,v.width,v.height);return{promise:Promise.resolve()}}}}});
+const liteDoc=imgs=>({lite:1,numPages:imgs.length,destroy(){},async getPage(n){const u=URL.createObjectURL(new Blob([imgs[n-1]],{type:'image/webp'})),im=new Image;im.src=u;try{await im.decode()}finally{URL.revokeObjectURL(u)}return{getViewport:({scale})=>({width:im.width*scale,height:im.height*scale}),render:({canvasContext:c,viewport:v})=>{c.imageSmoothingQuality='high';c.drawImage(im,0,0,v.width,v.height);return{promise:Promise.resolve()}}}}});
 async function docOf(name){const r=await get('pdfbuf',name);if(!r)throw Error('中身がありません');return r?.imgs?liteDoc(r.imgs):openPdf(r.buf)}
 const delPdf=async n=>{await del('pdfs',n);await del('pdfbuf',n);await del('pdfbuf',n+'¦軽')};
 const pdfBuf=async n=>(await get('pdfbuf',n))?.buf;
@@ -355,6 +355,44 @@ async function paintPdf(){const v=V;if(!v||v.b){if(v)v.again=1;return}v.b=1;try{
  $('v-link').textContent=v.p&&links.some(l=>l.id===v.p.id&&l.pdf===v.name&&l.page===v.page)?'紐づけ解除':'点と紐づけ'}
 async function paintPage(v){$('v-n').textContent=`${v.page} / ${v.d.numPages}`;const pg=await v.d.getPage(v.page),b=pg.getViewport({scale:1}),w=$('v-box').clientWidth*v.z,q=Math.min(devicePixelRatio||1,2,Math.sqrt(1.4e7/(w*w*b.height/b.width))),vp=pg.getViewport({scale:w/b.width*q}),c=$('v-c');c.width=vp.width;c.height=vp.height;c.style.width=w+'px';c.style.height=vp.height/q+'px';await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
 const turn=n=>{if(V&&V.page+n>=1&&V.page+n<=V.d.numPages){V.page+=n;$('v-box').scrollTop=0;paintPdf()}};$('v-p').onclick=()=>turn(-1);$('v-f').onclick=()=>turn(1);$('v-i').onclick=()=>{V.z=Math.min(4,V.z*1.4);paintPdf()};$('v-o').onclick=()=>{V.z=Math.max(1,V.z/1.4);paintPdf()};
+/* 印刷。パソコンはブラウザの印刷、iPhoneは共有画面の「プリント」へPDFを渡す */
+const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+function dlg(html){$('toast').hidden=true;const el=$('dlg');el.hidden=false;el.innerHTML=`<div role="dialog" aria-modal="true">${html}</div>`;el.onclick=e=>{if(e.target===el||e.target.id==='dg-x')dlgOff()};el.querySelector('button').focus();return el}
+function dlgOff(){$('dlg').hidden=true;$('dlg').innerHTML=''}
+addEventListener('keydown',e=>{if(e.key==='Escape')dlgOff()});
+// 1ページを画像にする。turn＝横長の紙を縦に回す（1枚の用紙に大きく入れるため）
+async function pageJpg(d,n,dpi,turn){const pg=await d.getPage(n),b=pg.getViewport({scale:1}),lite=!!d.lite,L=Math.max(b.width,b.height),k=lite?1:Math.min(dpi/72,4900/L,Math.sqrt(1.6e7/(b.width*b.height))),vp=pg.getViewport({scale:k});
+ let c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);let x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp,intent:'print'}).promise;
+ if(turn&&c.width>c.height){const o=document.createElement('canvas');o.width=c.height;o.height=c.width;x=o.getContext('2d');x.translate(o.width,0);x.rotate(Math.PI/2);x.drawImage(c,0,0);c.width=0;c=o}
+ const j=await new Promise((ok,ng)=>c.toBlob(v=>v?ok(v):ng(Error('画像にできませんでした')),'image/jpeg',.92)),f=lite?842/Math.max(c.width,c.height):1/k,o={j,w:c.width,h:c.height,pw:c.width*f,ph:c.height*f};c.width=c.height=0;return o}
+// 画像を1ページずつ並べたPDFを作る
+async function jpgPdf(a){const part=[],at=[];let n=0;const add=v=>{const b=typeof v==='string'?new TextEncoder().encode(v):v;part.push(b);n+=b.length},obj=(i,v)=>{at[i]=n;add(`${i} 0 obj\n`);for(const q of v)add(q);add('\nendobj\n')};
+ add('%PDF-1.4\n');obj(1,['<</Type/Catalog/Pages 2 0 R>>']);obj(2,[`<</Type/Pages/Count ${a.length}/Kids[${a.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`]);
+ for(const[i,p]of a.entries()){const o=3+i*3,W=p.pw.toFixed(2),H=p.ph.toFixed(2),t=`q ${W} 0 0 ${H} 0 0 cm /I Do Q`,b=new Uint8Array(await p.j.arrayBuffer());obj(o,[`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I ${o+2} 0 R>>>>/Contents ${o+1} 0 R>>`]);obj(o+1,[`<</Length ${t.length}>>\nstream\n${t}\nendstream`]);obj(o+2,[`<</Type/XObject/Subtype/Image/Width ${p.w}/Height ${p.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>\nstream\n`,b,'\nendstream'])}
+ const x=n;add(`xref\n0 ${at.length}\n0000000000 65535 f \n${at.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${at.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(part,{type:'application/pdf'})}
+let printing=false;
+// jobs＝[{name,pages}]（pagesがなければ全ページ）
+async function printPdf(jobs,title){if(printing)return;printing=true;const ios=isIOS()&&!!navigator.canShare;try{
+  if(ios&&jobs.length===1&&!jobs[0].pages){const b=await pdfBuf(jobs[0].name);if(b)return await sharePdf(new File([b],jobs[0].name,{type:'application/pdf'}))}
+  const list=[],bad=[];let cnt=0;for(const j of jobs){let d;try{d=await docOf(j.name)}catch{bad.push(j.name);continue}const ps=j.pages||Array.from({length:d.numPages},(_,i)=>i+1);cnt+=ps.length;list.push({d,ps,name:j.name})}
+  try{if(cnt>120)return toast(`${cnt}ページあります。一度に印刷できるのは120ページまでです。点を減らしてください`,7000);
+   const a=[];for(const l of list)for(const n of l.ps){toast(`印刷の準備をしています（${a.length+1} / ${cnt}ページ）`,60000);try{a.push(await pageJpg(l.d,n,cnt>9?200:300,!ios))}catch{bad.push(`${l.name} の${n}ページ`)}}
+   $('toast').hidden=true;if(bad.length)alert(`次の物は印刷できませんでした：\n${bad.slice(0,10).join('\n')}${bad.length>10?`\nほか${bad.length-10}件`:''}`);if(!a.length)return;
+   if(ios)return await sharePdf(new File([await jpgPdf(a)],title+'.pdf',{type:'application/pdf'}));
+   await printImgs(a.map(p=>p.j),title)}finally{for(const l of list)l.d.destroy()}
+ }catch(e){toast('印刷の準備ができませんでした。もう一度押してください',6000)}finally{printing=false}}
+async function printImgs(js,title){const el=$('print'),us=js.map(j=>URL.createObjectURL(j)),t=document.title;el.innerHTML=us.map(()=>'<div><img alt=""></div>').join('');await Promise.all([...el.querySelectorAll('img')].map((im,i)=>new Promise((ok,ng)=>{im.onload=ok;im.onerror=ng;im.src=us[i]})));
+ document.title=title;addEventListener('afterprint',()=>{document.title=t;setTimeout(()=>{if(printing)return;el.innerHTML='';us.forEach(u=>URL.revokeObjectURL(u))},1500)},{once:true});window.print()}
+async function sharePdf(f){if(!navigator.canShare({files:[f]}))return out(f.name,f,f.type);try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')askShare(f,'共有画面で「プリント」を選ぶと印刷できます。')}}
+// 開いているPDFの印刷。iPhoneでは次の操作を先に案内する
+$('v-pr').onclick=()=>{if(!V)return;const{name,page,d}=V,n=d.numPages,base=name.replace(/\.pdf$/i,''),lite=!!d.lite,go=one=>{dlgOff();printPdf([{name,pages:one?[page]:null}],one&&n>1?`${base}_${page}ページ`:base)};
+ if(n===1&&!isIOS()&&!lite)return go(false);
+ dlg(`<h2>印刷</h2><p class="sub">${h(name)}</p>${isIOS()?'<p>次に出る共有画面で「<b>プリント</b>」を選んでください。</p>':''}${lite?'<p class="note">軽くした点の記なので、細かい文字は粗く印刷されます。きれいに印刷するときは、もとのPDFが入っているパソコンから印刷してください。</p>':''}<div class="btns">${n>1?`<button class="pri" id="pr-a">全${n}ページを印刷</button><button id="pr-1">このページだけ印刷（${page}/${n}）</button>`:'<button class="pri" id="pr-a">印刷する</button>'}<button id="dg-x">やめる</button></div>`);
+ $('pr-a').onclick=()=>go(false);if($('pr-1'))$('pr-1').onclick=()=>go(true)};
+// 選んだ点の分をまとめて印刷。1つのPDFに何点も載っているときは、その点のページだけ
+function printPicked(a){const m=new Map,no=[];for(const p of a){const ls=links.filter(l=>l.id===p.id);if(!ls.length)no.push(p.name);for(const l of ls){const many=links.some(x=>x.pdf===l.pdf&&x.id!==l.id);if(!m.has(l.pdf))m.set(l.pdf,many?new Set:null);m.get(l.pdf)?.add(l.page)}}
+ if(!m.size)return toast('選んだ点には、点の記・成果表が紐づいていません');if(no.length&&!confirm(`点の記・成果表がない点が${no.length}点あります。\n${no.slice(0,10).join('、')}${no.length>10?' ほか':''}\n\n残りの点を印刷しますか？`))return;
+ printPdf([...m].map(([name,s])=>({name,pages:s&&[...s].sort((x,y)=>x-y)})),`点の記・成果表_${a.length-no.length}点`)}
 $('v-x').onclick=()=>{$('viewer').hidden=true;V?.d.destroy();V=null};
 $('v-link').onclick=async()=>{let p=V.p;if(!p){const n=G.nk(prompt('紐づける点名を入力してください')||'').toUpperCase();if(!n)return;const m=pts.filter(x=>x.name.toUpperCase()===n);if(m.length!==1)return toast(m.length?'同じ点名が複数あります。地図で点を選んでから紐づけてください':'その点名は登録されていません');p=m[0]}
  const l=mkLink(p,V.name,V.page);if(links.some(x=>x.k===l.k)){if(!confirm(`${p.name} と、このPDFの${V.page}ページの紐づけを解除しますか？`))return;await bury('links',[l]);await del('links',l.k);toast('紐づけを解除しました')}else{await put('links',l);toast(`${p.name} に ${V.page}ページを紐づけました`)}links=await all('links');paintPdf();if($('pdf-v').classList.contains('on'))pdfPage()};
@@ -420,10 +458,10 @@ function pickBar(){const el=$('pickbar'),a=picked(),o=px();el.hidden=!canSim()||
  el.innerHTML=`<div class="pk-h"><b>${a.length}点を選択中</b><button class="link" id="pk-x">${a.length?'すべて解除':''}</button><button class="link" id="pk-e">閉じる</button></div>${a.length?`<div class="pk-n">${a.slice(0,30).map(p=>`<button data-u="${h(p.id)}" title="選択から外す">${h(p.name)} ×</button>`).join('')}${a.length>30?`<span>ほか${a.length-30}点</span>`:''}</div>
  <div class="pk-m" role="group" aria-label="書き出す座標"><button data-f="0" aria-pressed="${!o.fix}">成果表のまま</button><button data-f="1" aria-pressed="${o.fix}">熊本地震の補正後</button></div>
  <label class="ck"><input type="checkbox" id="pk-k" ${o.mark?'checked':''}>点名に印を付ける　<small>(補)アプリで補正 (済)補正済みの成果 (未)補正前</small></label>${pars.H?`<label class="ck"><input type="checkbox" id="pk-z" ${o.h?'checked':''}>標高を測地成果2024にする</label>`:''}
- ${m.length?`<p class="note">${m.map(h).join('。<br>')}。</p>`:''}<div class="pk-b"><button class="pri" id="pk-s">SIMAで書き出す</button><button data-c="x">X座標をコピー</button><button data-c="y">Y座標をコピー</button><button data-c="nxy">点名・X・Y</button><button data-c="yx">「Y,X」の順</button><button id="pk-r">補正の計算書（CSV）を書き出す</button><button id="pk-l">iPhone用の軽い点の記を作る</button></div>`:'<p class="sub">地図の基準点をクリックすると選べます。もう一度クリックすると外れます。Shiftキーを押しながらドラッグすると、囲んだ点をまとめて選べます。</p>'}`;
+ ${m.length?`<p class="note">${m.map(h).join('。<br>')}。</p>`:''}<div class="pk-b"><button class="pri" id="pk-s">SIMAで書き出す</button><button data-c="x">X座標をコピー</button><button data-c="y">Y座標をコピー</button><button data-c="nxy">点名・X・Y</button><button data-c="yx">「Y,X」の順</button><button id="pk-r">補正の計算書（CSV）を書き出す</button><button id="pk-p">点の記・成果表を印刷</button><button id="pk-l">iPhone用の軽い点の記を作る</button></div>`:'<p class="sub">地図の基準点をクリックすると選べます。もう一度クリックすると外れます。Shiftキーを押しながらドラッグすると、囲んだ点をまとめて選べます。</p>'}`;
  $('pk-x').onclick=()=>{pick.clear();pickSync()};$('pk-e').onclick=()=>{picking=false;pick.clear();pickSync()};el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{pick.delete(b.dataset.u);pickSync()});if(!a.length)return;
  const sv=n=>{set.px={...px(),...n};put('meta',set);pickBar()};el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=b.dataset.f==='1';if(f&&!pars[2016])toast('先に「データ」で補正パラメータ kumamoto2016_BL.par を読み込んでください',6000);sv({fix:f})});$('pk-k').onchange=e=>sv({mark:e.target.checked});if($('pk-z'))$('pk-z').onchange=e=>sv({h:e.target.checked});
- $('pk-s').onclick=()=>simaOut(a,o);$('pk-r').onclick=()=>calcOut(a,o);$('pk-l').onclick=()=>litePage(a);const w=()=>a.some(p=>xyOf(p,o.fix).s==='fix')?'（熊本地震の補正後）':'';
+ $('pk-s').onclick=()=>simaOut(a,o);$('pk-r').onclick=()=>calcOut(a,o);$('pk-l').onclick=()=>litePage(a);$('pk-p').onclick=()=>printPicked(a);const w=()=>a.some(p=>xyOf(p,o.fix).s==='fix')?'（熊本地震の補正後）':'';
  const F={x:[q=>q.X,'X座標'],y:[q=>q.Y,'Y座標'],nxy:[q=>[q.n,q.X,q.Y].join('\t'),'点名・X・Y'],yx:[q=>q.Y+','+q.X,'「Y,X」']};el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const[f,n]=F[b.dataset.c];copy(a.map(p=>f(cad(p,o))).join('\r\n'),`${a.length}点の${n}${w()}をコピーしました`)})}
 function pickSync(){pickBar();lay.draw();document.querySelectorAll('[data-k]').forEach(c=>{c.checked=pick.has(c.dataset.k)});const b=$('s-pick');if(b&&sel)b.textContent=pick.has(sel.id)?'選択から外す':'選択に加える'}
 const pickToggle=p=>{pick.has(p.id)?pick.delete(p.id):pick.add(p.id);pickSync()};
@@ -441,7 +479,7 @@ let lf={q:'',st:'',k:'',e:''};function listPage(){const el=$('list-v'),ks=[...ne
 async function out(name,data,type){const f=new File([data],name,{type});if(navigator.canShare?.({files:[f]})&&/iP(hone|ad)|Android/.test(navigator.userAgent)){try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return;if(e.name==='NotAllowedError')return askShare(f)}}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
 
 // 作るのに時間がかかると、iPhoneは共有画面を自動では開かせない。もう一度押してもらう
-function askShare(f){plainSheet();const el=$('sheet');el.innerHTML=`<div class="head"><div><h2>ファイルができました</h2><span class="sub">${h(f.name)}（${(f.size/1048576).toFixed(1)} MB）</span></div><button id="s-x">閉じる</button></div><div class="btns"><button class="pri" id="s-sh">保存先・送り先を選ぶ</button></div>`;el.hidden=false;$('s-x').onclick=closeSheet;$('s-sh').onclick=async()=>{try{await navigator.share({files:[f]});closeSheet()}catch(e){if(e.name!=='AbortError')toast('共有画面を開けませんでした。もう一度押してください')}}}
+function askShare(f,msg=''){dlg(`<h2>ファイルができました</h2><p class="sub">${h(f.name)}（${(f.size/1048576).toFixed(1)} MB）</p>${msg?`<p>${msg}</p>`:''}<div class="btns"><button class="pri" id="s-sh">${msg?'共有画面を開く':'保存先・送り先を選ぶ'}</button><button id="dg-x">閉じる</button></div>`);$('s-sh').onclick=async()=>{try{await navigator.share({files:[f]});dlgOff()}catch(e){if(e.name!=='AbortError')toast('共有画面を開けませんでした。もう一度押してください')}}}
 
 /* ---------- データ ---------- */
 function bucketer(src,lay='moj'){let m=new Map,n=0,uid=0,bb=null;const flush=async()=>{const a=[];for(const[k,v]of m)a.push({tile:k,src,lay,f:v.f,xy:Int32Array.from(v.xy)});m=new Map;n=0;if(a.length)await putAll('parcels',a)};
